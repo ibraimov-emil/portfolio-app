@@ -1,11 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { BarChart, Package, Plus } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { BarChart, Package } from 'lucide-react';
 import { SupplierProducts } from './SupplierProducts';
 
 export default function SupplierDashboard() {
@@ -14,7 +12,7 @@ export default function SupplierDashboard() {
             <div className="flex justify-between items-center">
                 <div>
                     <h1 className="text-3xl font-bold">Supplier Dashboard</h1>
-                    <p className="text-slate-500">Manage your products and view sales performance.</p>
+                    <p className="text-slate-500 dark:text-slate-400">Manage your products and view sales performance.</p>
                 </div>
             </div>
 
@@ -61,17 +59,17 @@ export default function SupplierDashboard() {
                     <SupplierProducts />
                 </TabsContent>
                 <TabsContent value="orders">
-                    <div className="p-4 bg-white rounded-lg border">
+                    <div className="p-4 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
                         <h3 className="font-medium mb-4">Incoming Orders</h3>
-                        <div className="text-sm text-slate-500 text-center py-10">
+                        <div className="text-sm text-slate-500 dark:text-slate-400 text-center py-10">
                             Orders from customers will appear here.
                         </div>
                     </div>
                 </TabsContent>
                 <TabsContent value="settings">
-                    <div className="p-4 bg-white rounded-lg border">
+                    <div className="p-4 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
                         <h3 className="font-medium mb-4">Company Details</h3>
-                        <div className="text-sm text-slate-500 text-center py-10">
+                        <div className="text-sm text-slate-500 dark:text-slate-400 text-center py-10">
                             Verification documents and company info form.
                         </div>
                     </div>

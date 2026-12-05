@@ -4,7 +4,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,11 +63,6 @@ export function FoundationCalculator() {
         }).catch(() => {
             // Ignore error if not logged in
         });
-
-        // toast({
-        //     title: "Calculation Complete",
-        //     description: `Total Volume: ${volume.toFixed(2)} m³`,
-        // });
     };
 
     const handleAddToCart = () => {
@@ -78,7 +73,7 @@ export function FoundationCalculator() {
             id: Date.now(),
             productId: 99901, // Mock ID for cement
             name: `Cement for ${result.volume}m³ foundation`,
-            price: 50, // Mock price per bag
+            price: 14.5, // Price per 50kg bag
             quantity: Math.ceil(Number(result.cement) / 50), // 50kg bags
             type: 'product'
         });
@@ -88,7 +83,7 @@ export function FoundationCalculator() {
             id: Date.now() + 1,
             productId: 99902, // Mock ID for sand
             name: `Sand (${result.sand}m³)`,
-            price: 30, // Mock price per m3
+            price: 42, // Price per m3 / bulk bag
             quantity: Math.ceil(Number(result.sand)),
             type: 'product'
         });
@@ -188,7 +183,7 @@ export function FoundationCalculator() {
                 </Form>
 
                 {result && (
-                    <div className="mt-6 p-4 bg-slate-50 rounded-lg space-y-2">
+                    <div className="mt-6 p-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-lg space-y-2">
                         <h3 className="font-bold text-lg">Results</h3>
                         <div className="grid grid-cols-2 gap-2">
                             <div>Total Concrete Volume:</div>

@@ -1,11 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useRef } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { AuthContextType, LoginCredentials, RegisterCredentials, User } from "@/types/auth";
 import { authService } from "@/services/auth";
 import { useToast } from "@/hooks/use-toast";
-import { getCookie, COOKIE_NAMES } from "@/lib/cookies";
-import { getTimeUntilExpiration } from "@/lib/jwt";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -24,7 +22,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setUser(userData);
             } catch (error) {
                 // No valid session - user not logged in
-                console.log("No active session");
             } finally {
                 setIsLoading(false);
             }
@@ -54,7 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         window.addEventListener('auth:unauthorized', handleUnauthorized);
         window.addEventListener('auth:token-expired', handleTokenExpired);
-        
+
         return () => {
             window.removeEventListener('auth:unauthorized', handleUnauthorized);
             window.removeEventListener('auth:token-expired', handleTokenExpired);
@@ -70,10 +67,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 description: "Logged in successfully",
             });
         } catch (error: any) {
-            console.error("Login error:", error);
+            const message = error.response?.data?.error?.message || "Invalid identifier or password";
             toast({
                 title: "Error",
-                description: error.response?.data?.error?.message || "Failed to login",
+                description: message,
                 variant: "destructive",
             });
             throw error;
@@ -89,10 +86,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 description: "Account created successfully",
             });
         } catch (error: any) {
-            console.error("Register error:", error);
+            const message = error.response?.data?.error?.message || "Failed to register";
             toast({
                 title: "Error",
-                description: error.response?.data?.error?.message || "Failed to register",
+                description: message,
                 variant: "destructive",
             });
             throw error;
@@ -103,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
             await authService.logout();
         } catch (error) {
-            console.error("Logout error:", error);
+            // Ignore logout errors
         } finally {
             // Always clear user state
             setUser(null);

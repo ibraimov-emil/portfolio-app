@@ -19,10 +19,15 @@ export default function EditVacancyPage({ params }: PageParams) {
 
     const handleUpdate = async (payload: VacancyCreatePayload) => {
         try {
+            const cleanData = { ...payload.data };
+            if (!cleanData.company) {
+                delete cleanData.company;
+            }
+
             await updateVacancy({
                 id,
                 payload: {
-                    data: payload.data
+                    data: cleanData
                 }
             }).unwrap();
 
@@ -31,11 +36,16 @@ export default function EditVacancyPage({ params }: PageParams) {
                 description: "Vacancy updated successfully",
             });
             router.push("/practice/rtk");
-        } catch (error) {
-            console.error(error);
+        } catch (error: any) {
+            const errorMessage =
+                error?.data?.error?.message ||
+                error?.error ||
+                error?.message ||
+                "Failed to update vacancy";
+            console.error("Failed to update vacancy:", errorMessage);
             toast({
                 title: "Error",
-                description: "Failed to update vacancy",
+                description: errorMessage,
                 variant: "destructive",
             });
         }

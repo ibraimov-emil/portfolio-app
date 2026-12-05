@@ -7,8 +7,6 @@ import {getSkills} from "@/services/skill";
 import {Metadata} from "next";
 import ShareResumeButtonWrapper from "@/components/shared/share-resume-button-wrapper";
 import SelectedSkillsSummary from "@/components/shared/selected-skills-summary";
-import PracticeItemsWrapper from "@/components/shared/practice-items-wrapper";
-import SkillsCartWrapper from "@/components/shared/skills-cart-wrapper";
 import ErrorHandler from "@/components/shared/ErrorHandler";
 
 export const metadata: Metadata = {
@@ -18,14 +16,16 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
-export default async function ResumePage() {
-    let skills
+async function SelectedSkillsSummaryServer() {
     try {
-        skills = await getSkills()
+        const skills = await getSkills()
+        return <SelectedSkillsSummary skills={skills} />
     } catch (error) {
         return <ErrorHandler error={error?.toString()}/>
     }
+}
 
+export default async function ResumePage() {
     return (
         <div className="min-h-screen py-12">
             <Container>
@@ -40,23 +40,18 @@ export default async function ResumePage() {
                 </div>
 
                 <div className="grid grid-cols-12 gap-[1.875rem] mb-12">
-                    <div className="col-span-3">
+                    <div className="xl:col-span-3 col-span-12">
                         <Filter />
                     </div>
-                    <div className="col-span-9">
+                    <div className="xl:col-span-9 col-span-12">
                         <PracticeGroupList />
                     </div>
                 </div>
 
                 <Suspense fallback={null}>
-                    <SelectedSkillsSummary skills={skills} />
+                    <SelectedSkillsSummaryServer />
                 </Suspense>
             </Container>
         </div>
     )
 }
-
-
-
-
-

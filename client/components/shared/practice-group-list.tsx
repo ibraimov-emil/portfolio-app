@@ -1,6 +1,7 @@
 import React, {Suspense} from 'react'
 import {Title} from "@/components/shared/title";
 import PracticeItemsWrapper from "@/components/shared/practice-items-wrapper";
+import {PracticeGroupSkeleton} from "@/components/shared/practice-card-skeleton";
 import {createServerTranslator, getServerLocale, getServerTranslations} from "@/lib/server-locale";
 
 interface Props {
@@ -20,7 +21,7 @@ const PracticeGroupList: React.FC<Props> = async (props) => {
     return (
         <div className={className}>
             <Title text={t('dictionary.practice')} size={'lg'} className={'mb-6 font-semibold'}/>
-            <Suspense fallback={<div>Loading practices...</div>}>
+            <Suspense fallback={<PracticeGroupSkeleton />}>
                 <PracticeItemsWrapper />
             </Suspense>
         </div>

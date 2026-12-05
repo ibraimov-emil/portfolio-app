@@ -107,7 +107,7 @@ export default function CatalogPage() {
                                         onValueChange={setPriceRange}
                                         className="py-4"
                                     />
-                                    <div className="flex justify-between text-sm text-slate-500">
+                                    <div className="flex justify-between text-sm text-slate-500 dark:text-slate-400">
                                         <span>${priceRange[0]}</span>
                                         <span>${priceRange[1]}</span>
                                     </div>
@@ -121,7 +121,7 @@ export default function CatalogPage() {
             {productsLoading ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {[...Array(8)].map((_, i) => (
-                        <div key={i} className="h-80 bg-slate-200 rounded-lg animate-pulse" />
+                        <div key={i} className="h-80 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse" />
                     ))}
                 </div>
             ) : (
@@ -130,8 +130,8 @@ export default function CatalogPage() {
                         <ProductCard key={product.id} product={product} />
                     ))}
                     {products?.length === 0 && (
-                        <div className="col-span-full text-center py-20 bg-white rounded-lg border border-dashed">
-                            <p className="text-slate-500">No products found matching your criteria.</p>
+                        <div className="col-span-full text-center py-20 bg-white dark:bg-slate-900 rounded-lg border border-dashed border-slate-200 dark:border-slate-800">
+                            <p className="text-slate-500 dark:text-slate-400">No products found matching your criteria.</p>
                         </div>
                     )}
                 </div>

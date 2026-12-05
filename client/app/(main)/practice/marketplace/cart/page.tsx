@@ -25,8 +25,8 @@ export default function CartPage() {
             }));
 
             await api.post('orders/', {
-                total_amount: total(),
-                shipping_address: "Default Address (User Profile)", // TODO: Get from form
+                total_amount: Number(total().toFixed(2)),
+                shipping_address: "Default Address (User Profile)",
                 items: orderItems
             });
 
@@ -69,16 +69,16 @@ export default function CartPage() {
                     {items.map((item) => (
                         <Card key={item.id}>
                             <CardContent className="p-4 flex gap-4 items-center">
-                                <div className="h-20 w-20 bg-slate-100 rounded flex items-center justify-center flex-shrink-0">
+                                <div className="h-20 w-20 bg-slate-100 dark:bg-slate-800 rounded flex items-center justify-center flex-shrink-0">
                                     {item.image ? (
                                         <img src={item.image} alt={item.name} className="h-full w-full object-cover rounded" />
                                     ) : (
-                                        <span className="text-xl font-bold text-slate-400">{item.name[0]}</span>
+                                        <span className="text-xl font-bold text-slate-400 dark:text-slate-500">{item.name[0]}</span>
                                     )}
                                 </div>
                                 <div className="flex-1">
                                     <h3 className="font-medium">{item.name}</h3>
-                                    <p className="text-slate-500 text-sm">${item.price.toFixed(2)}</p>
+                                    <p className="text-slate-500 dark:text-slate-400 text-sm">${item.price.toFixed(2)}</p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}>
@@ -89,7 +89,7 @@ export default function CartPage() {
                                         <Plus className="h-3 w-3" />
                                     </Button>
                                 </div>
-                                <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => removeItem(item.id)}>
+                                <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50" onClick={() => removeItem(item.id)}>
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </CardContent>
@@ -108,11 +108,11 @@ export default function CartPage() {
                                 <span>Subtotal</span>
                                 <span>${total().toFixed(2)}</span>
                             </div>
-                            <div className="flex justify-between text-slate-500">
+                            <div className="flex justify-between text-slate-500 dark:text-slate-400">
                                 <span>Shipping</span>
                                 <span>Calculated at checkout</span>
                             </div>
-                            <div className="border-t pt-4 flex justify-between font-bold text-lg">
+                            <div className="border-t border-slate-200 dark:border-slate-800 pt-4 flex justify-between font-bold text-lg">
                                 <span>Total</span>
                                 <span>${total().toFixed(2)}</span>
                             </div>

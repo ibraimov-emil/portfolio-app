@@ -18,15 +18,15 @@ export default function OrdersPage() {
     });
 
     if (isLoading) {
-        return <div className="p-8 text-center">Loading orders...</div>;
+        return <div className="p-8 text-center text-slate-500 dark:text-slate-400">Loading orders...</div>;
     }
 
     if (!orders || orders.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center p-12 bg-white rounded-lg border border-dashed">
-                <Package className="h-12 w-12 text-slate-300 mb-4" />
+            <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-lg border border-dashed border-slate-200 dark:border-slate-800">
+                <Package className="h-12 w-12 text-slate-300 dark:text-slate-600 mb-4" />
                 <h3 className="text-lg font-medium">No orders yet</h3>
-                <p className="text-slate-500">When you purchase items, they will appear here.</p>
+                <p className="text-slate-500 dark:text-slate-400">When you purchase items, they will appear here.</p>
             </div>
         );
     }
@@ -52,7 +52,7 @@ export default function OrdersPage() {
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-600 mb-4">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-slate-600 dark:text-slate-400 mb-4">
                                 <div className="flex items-center gap-2">
                                     <Calendar className="h-4 w-4" />
                                     {format(new Date(order.created_at), 'PPP')}
@@ -61,13 +61,13 @@ export default function OrdersPage() {
                                     <Clock className="h-4 w-4" />
                                     {format(new Date(order.created_at), 'p')}
                                 </div>
-                                <div className="flex items-center gap-2 font-semibold">
+                                <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-100">
                                     <DollarSign className="h-4 w-4" />
                                     ${order.total_amount}
                                 </div>
                             </div>
 
-                            <div className="border-t pt-4">
+                            <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
                                 <h4 className="font-medium mb-2">Items</h4>
                                 <ul className="space-y-2">
                                     {order.items.map((item: any) => (

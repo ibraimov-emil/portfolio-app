@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { Edit, Trash2, Plus } from 'lucide-react';
+import { Trash2, Plus } from 'lucide-react';
 
 export function SupplierProducts() {
     const { toast } = useToast();
@@ -43,6 +43,7 @@ export function SupplierProducts() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['my-products'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
             toast({ title: "Product deleted" });
         },
         onError: () => {
@@ -57,6 +58,7 @@ export function SupplierProducts() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['my-products'] });
+            queryClient.invalidateQueries({ queryKey: ['products'] });
             setIsDialogOpen(false);
             toast({ title: "Product created" });
         },
@@ -79,18 +81,15 @@ export function SupplierProducts() {
             price: formData.get('price'),
             category: formData.get('category'),
             stock_quantity: formData.get('stock'),
-            // slug auto-generated in backend or need handling? 
-            // backend model has slug, usually handy to auto-gen in serializer or model save
-            // Let's assume backend handles slug if blank, or we generate simple one
-            slug: (formData.get('name') as string).toLowerCase().replace(/ /g, '-') + '-' + Date.now(),
+            slug: (formData.get('name') as string).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now(),
         };
         createMutation.mutate(data);
     };
 
-    if (isLoading) return <div>Loading products...</div>;
+    if (isLoading) return <div className="p-4 text-slate-500 dark:text-slate-400">Loading products...</div>;
 
     if (products?.error) {
-        return <div className="p-4 text-red-500 bg-red-50 rounded">Error: {products.error}. Please ensure you are logged in as a supplier.</div>;
+        return <div className="p-4 text-red-500 bg-red-50 dark:bg-red-950/50 rounded">Error: {products.error}. Please ensure you are logged in as a supplier.</div>;
     }
 
     return (
@@ -145,7 +144,7 @@ export function SupplierProducts() {
                 </Dialog>
             </div>
 
-            <div className="bg-white rounded-md border">
+            <div className="bg-white dark:bg-slate-900 rounded-md border border-slate-200 dark:border-slate-800">
                 <Table>
                     <TableHeader>
                         <TableRow>

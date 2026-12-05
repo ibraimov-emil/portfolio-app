@@ -2,6 +2,7 @@ import React, {Suspense} from 'react'
 import {cn} from "@/lib/utils";
 import {Title} from "@/components/shared/title";
 import FilterItems from "@/components/shared/filter/filter-items";
+import FilterSkeleton from "@/components/shared/filter/filter-skeleton";
 import SkillsCartWrapperServer from "@/components/shared/skills-cart-wrapper-server";
 import {createServerTranslator, getServerLocale, getServerTranslations} from "@/lib/server-locale";
 
@@ -25,7 +26,7 @@ const Filter: React.FC<Props> = async ({className}) => {
                 <div className={'flex items-center justify-between'}>
                     <Title text={t('dictionary.skills')} size={'lg'} className={'font-semibold'}/>
                 </div>
-                <Suspense fallback={<div>Loading...</div>}>
+                <Suspense fallback={<FilterSkeleton />}>
                     <FilterItems/>
                 </Suspense>
             </div>

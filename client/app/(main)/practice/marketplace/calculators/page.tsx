@@ -8,7 +8,7 @@ export default function CalculatorsPage() {
     return (
         <div className="max-w-4xl mx-auto space-y-6">
             <h1 className="text-3xl font-bold">Construction Calculators</h1>
-            <p className="text-slate-500">
+            <p className="text-slate-500 dark:text-slate-400">
                 Plan your project with our precision calculators. Save your results and order materials directly.
             </p>
 
@@ -21,7 +21,7 @@ export default function CalculatorsPage() {
                     <FoundationCalculator />
                 </TabsContent>
                 <TabsContent value="roof">
-                    <div className="p-10 text-center bg-slate-50 rounded-lg border border-dashed">
+                    <div className="p-10 text-center bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 rounded-lg border border-dashed border-slate-200 dark:border-slate-800">
                         Roof calculator is under development.
                     </div>
                 </TabsContent>

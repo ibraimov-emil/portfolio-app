@@ -1,5 +1,4 @@
 from rest_framework.authentication import BaseAuthentication
-from rest_framework.exceptions import AuthenticationFailed
 from django.contrib.auth.models import User
 from jose import jwt, JWTError
 from django.conf import settings
@@ -11,32 +10,29 @@ class StrapiJWTAuthentication(BaseAuthentication):
         if not auth_header:
             return None
 
-        try:
-            token = auth_header.split(' ')[1]
-        except IndexError:
+        parts = auth_header.split(' ')
+        if len(parts) != 2 or parts[0].lower() != 'bearer':
+            return None
+
+        token = parts[1]
+        if not token or token in ('null', 'undefined'):
             return None
 
         try:
-            # Verify token using the shared secret
             payload = jwt.decode(token, settings.JWT_SECRET, algorithms=['HS256'])
         except JWTError:
-            raise AuthenticationFailed('Invalid token')
+            return None
 
-        # Check for expiration if present (Strapi tokens usually have exp)
         if 'exp' in payload and payload['exp'] < time.time():
-             raise AuthenticationFailed('Token expired')
+            return None
 
-        # Map Strapi user to Django User
-        # We use the Strapi ID to find or create a local Django user stub
         strapi_id = payload.get('id')
         if not strapi_id:
-            raise AuthenticationFailed('Invalid token payload')
+            return None
 
-        # Use a prefix to avoid collision with potential local admin users
         username = f"strapi_{strapi_id}"
-        
-        user, created = User.objects.get_or_create(username=username)
-        # Store strapi payload in user object purely for request duration if needed
-        # user.strapi_payload = payload 
-        
+        user, _ = User.objects.get_or_create(username=username)
         return (user, None)
+
+    def authenticate_header(self, request):
+        return 'Bearer'

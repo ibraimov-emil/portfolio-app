@@ -1,6 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { useTheme } from "next-themes";
+import { useTheme } from "@/components/shared/theme-provider";
 import {MoonIcon, SunIcon} from "lucide-react";
 
 export function ModeToggle() {
