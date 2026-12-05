@@ -1,21 +1,101 @@
 {
   "dictionary": {
-    "skills": "My skills",
-    "practice": "Practice",
+    "skills": "Skills",
+    "practice": "Labs",
     "advanced": "Advanced",
     "medium": "Medium",
-    "start": "Start"
+    "start": "Getting started"
   },
   "main": {
-    "title": "Hello. I am Emil Ibraimov.",
-    "description": "A front-end developer with 3.5 years of experience specializing in creating responsive and user-friendly web applications using modern frameworks like React and Next.js.\n I'm passionate about solving complex problems, continuously learning new technologies, and building clean, maintainable code. This website showcases my technical expertise and projects that highlight my skills in real-time applications, state management, and asynchronous operations."
+    "title": "Emil Ibraimov",
+    "role": "Frontend developer · React / Next.js",
+    "description": "I build marketplaces, catalogs, map-heavy products, and SEO-critical sites. 4+ years with React and Next.js — auth, realtime, payments, and performance.",
+    "ctaLabs": "Open Labs",
+    "ctaBlog": "Blog",
+    "ctaTools": "Tools",
+    "ctaResume": "Resume",
+    "ctaAbout": "About",
+    "soon": "Soon",
+    "sectionsHint": "Public proof lives in Labs and the blog — not in NDA client case studies."
   },
   "navbar": {
     "home": "Home",
+    "labs": "Labs",
+    "blog": "Blog",
+    "tools": "Tools",
     "about": "About",
-    "resume": "Resume",
+    "resume": "CV",
     "theme": "Theme",
     "language": "Language"
+  },
+  "labs": {
+    "title": "Labs",
+    "description": "Interactive demos of state management, marketplace flows, chat, and more. Filter by skill to see what matches a role."
+  },
+  "about": {
+    "title": "About",
+    "lead": "Frontend developer with 4+ years of experience. I ship product UI on React and Next.js — from catalogs and B2B tools to maps, auth, and realtime features.",
+    "bioTitle": "How I work",
+    "bio1": "I care about modular architecture, clear API contracts with backend teams, and code that stays maintainable after launch.",
+    "bio2": "Comfortable owning complex UI: filters synced to URL, multi-step flows, WebSockets, payment widgets, and performance work (code-splitting, SSR/SSG trade-offs).",
+    "focusTitle": "Focus areas",
+    "focus1Title": "Product frontend",
+    "focus1Text": "React, Next.js App Router, TypeScript, TanStack Query, Redux Toolkit, Tailwind.",
+    "focus2Title": "Hard UI problems",
+    "focus2Text": "Maps, large catalogs, SEO surfaces, auth/refresh flows, optimistic realtime UI.",
+    "focus3Title": "Delivery",
+    "focus3Text": "Estimates, blockers, CI/CD, collaboration across design and backend.",
+    "labsCta": "Explore Labs",
+    "resumeCta": "View resume",
+    "contactTitle": "Contact",
+    "contactText": "Sevastopol · open to roles and interesting frontend work."
+  },
+  "cv": {
+    "title": "Resume",
+    "subtitle": "Frontend developer (React / Next.js), 4+ years",
+    "summaryTitle": "Summary",
+    "summary": "Frontend developer focused on React and Next.js. Experience with marketplaces, catalogs, map products, SEO-critical pages, auth, payments, and WebSockets. I also help shape API design with backend teams.",
+    "experienceTitle": "Experience",
+    "exp1Role": "Middle Frontend Developer",
+    "exp1Period": "Sep 2023 – Sep 2026",
+    "exp1Company": "Product studio",
+    "exp1Bullets": "Next.js App Router products with SSR/SSG and SEO surfaces|Map-based UIs (clustering, routes, custom markers)|Marketplace and rental-style flows: filters↔URL, wizards, payments, WebSocket chat|Catalog and B2B UI; no-code site work (Framer / Webflow) where needed",
+    "exp2Role": "Middle Frontend Developer",
+    "exp2Period": "Jan 2023 – Aug 2023",
+    "exp2Company": "Project-based work",
+    "exp2Bullets": "CRM-style UI, dashboards, complex forms (RHF + Zod)|UI kit in Storybook|REST integration with TanStack Query, axios interceptors, token refresh|CI/CD for test and production",
+    "exp3Role": "Junior Frontend Developer",
+    "exp3Period": "Feb 2022 – Dec 2022",
+    "exp3Company": "JoyDev, Sevastopol",
+    "exp3Bullets": "Admin panels and product UI from design and requirements|Integrations, build/deploy, unit and e2e tests",
+    "exp4Role": "Everscale Developer",
+    "exp4Period": "Dec 2021 – Feb 2022",
+    "exp4Company": "Everscale project",
+    "exp4Bullets": "Smart contracts and DeBot interfaces|Webhook integrations and token reward flows",
+    "educationTitle": "Education",
+    "edu1": "M.Sc. Informatics and Computer Engineering — Sevastopol State University (2023–2025)",
+    "edu2": "B.Sc. Informatics and Computer Engineering — Sevastopol State University (2019–2023)",
+    "skillsTitle": "Skills",
+    "skillsCore": "React, Next.js (App Router), TypeScript, TanStack Query, Redux, Zustand, Tailwind, MUI, NextAuth, WebSockets, REST, maps (2GIS / OSM), Docker, CI/CD, Git",
+    "skillsAlso": "Also: Vue 2, Framer, Webflow + GSAP, Python, Node.js basics",
+    "labsTitle": "Skills lens → Labs",
+    "labsHint": "Select skills to highlight matching Labs demos and share a filtered link.",
+    "contacts": "Sevastopol · Telegram @tg_emil · emil.ibramovich@gmail.com · GitHub ibraimov-emil"
+  },
+  "blog": {
+    "title": "Blog",
+    "description": "Notes on frontend architecture, Next.js, and product UI — without NDA case details.",
+    "empty": "No published posts yet. Create a Post in Strapi, set status to published, and Publish it.",
+    "loadError": "Could not load posts. Check that Strapi is running and Public can find Posts.",
+    "back": "All posts",
+    "latest": "From the blog",
+    "viewAll": "All posts"
+  },
+  "comingSoon": {
+    "toolsTitle": "Tools",
+    "toolsText": "First up: a personal time tracker for projects and tasks (start/stop timer). More tools may follow.",
+    "backHome": "Back home",
+    "badge": "Coming soon"
   },
   "auth": {
     "login": "Login",

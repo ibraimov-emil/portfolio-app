@@ -222,6 +222,8 @@
 
 1. Откройте `https://<ваш-домен-strapi>/admin` и зарегистрируйте аккаунт Super Admin.
 2. Перейдите в **Settings** ➔ **Users & Permissions** ➔ **Roles** ➔ **Public**:
-   - Отметьте `find` и `findOne` для публичных коллекций (`Skill`, `Company`, `Practice`, `Vacancy`).
+   - Отметьте `find` и `findOne` для публичных коллекций (`Skill`, `Company`, `Practice`, `Vacancy`, `Post`).
    - Нажмите **Save**.
+   - При старте Strapi bootstrap также пытается выдать Public `find`/`findOne` для `Post`.
 3. В **Content Manager** создайте и **ОПУБЛИКУЙТЕ (Publish)** записи.
+4. Для блога (`Post`): заполните `title`, `slug`, `body` (markdown), выставьте **status = published**, затем **Publish**. Сайт: `/blog`, `/blog/[slug]`.

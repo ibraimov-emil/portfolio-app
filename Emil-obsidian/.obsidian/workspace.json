@@ -13,28 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Добро пожаловать.md",
+                "file": "Projects/emil/Decisions.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Добро пожаловать"
-            }
-          }
-        ]
-      },
-      {
-        "id": "061b3b732405cb38",
-        "type": "tabs",
-        "children": [
-          {
-            "id": "cfac0c2f57bbda39",
-            "type": "leaf",
-            "state": {
-              "type": "graph",
-              "state": {},
-              "icon": "lucide-git-fork",
-              "title": "Граф"
+              "title": "Decisions"
             }
           }
         ]
@@ -206,6 +190,12 @@
   },
   "active": "6cd9514dac0fb097",
   "lastOpenFiles": [
-    "Добро пожаловать.md"
+    "Projects/emil/Ideas.md",
+    "Projects/emil/TZ.md",
+    "Projects/emil/Decisions.md",
+    "Добро пожаловать.md",
+    "создайте ссылку.md",
+    "Projects/emil",
+    "Projects"
   ]
 }

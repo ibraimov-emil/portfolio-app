@@ -1,28 +1,53 @@
-import {Github, Home, User, FileText} from "lucide-react";
+import type { ReactNode } from "react";
+import {Github, Home, User, FileText, FlaskConical, Newspaper, Wrench} from "lucide-react";
 
-export const NAVBAR = {
+export type NavItem = {
+    key: 'home' | 'labs' | 'blog' | 'tools' | 'about' | 'resume';
+    href: string;
+    icon: ReactNode;
+};
+
+export const NAVBAR: {
+    main: NavItem[];
+    social: { name: string; href: string; icon: ReactNode }[];
+} = {
     main: [
         {
-            label: 'Home',
+            key: 'home',
             href: '/',
-            icon: <Home />
+            icon: <Home />,
         },
         {
-            label: 'About',
+            key: 'labs',
+            href: '/labs',
+            icon: <FlaskConical />,
+        },
+        {
+            key: 'blog',
+            href: '/blog',
+            icon: <Newspaper />,
+        },
+        {
+            key: 'tools',
+            href: '/tools',
+            icon: <Wrench />,
+        },
+        {
+            key: 'about',
             href: '/about',
-            icon: <User />
+            icon: <User />,
         },
         {
-            label: 'CV',
+            key: 'resume',
             href: '/cv',
-            icon: <FileText />
-        }
+            icon: <FileText />,
+        },
     ],
     social: [
         {
             name: 'GitHub',
-            href: '/',
-            icon: <Github />
-        }
-    ]
-}
+            href: 'https://github.com/ibraimov-emil',
+            icon: <Github />,
+        },
+    ],
+};

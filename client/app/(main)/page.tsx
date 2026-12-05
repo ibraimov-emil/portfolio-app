@@ -1,48 +1,96 @@
 import React from 'react'
 import { Title } from "@/components/shared/title";
 import { Container } from "@/components/shared/container";
-import Filter from "@/components/shared/filter/filter";
-import PracticeGroupList from "@/components/shared/practice-group-list";
-import HomePageLayout from './page-layout';
-import { getCompanyById } from "@/services/company";
-import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
+import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { getPosts } from "@/services/post";
+import { BlogPostCard } from "@/components/shared/blog-post-card";
+
+export const revalidate = 60;
 
 export default async function Page() {
-    const [messages, locale] = await Promise.all([
-        getServerTranslations(),
-        getServerLocale()
-    ]);
+    const messages = await getServerTranslations();
     const t = createServerTranslator(messages);
 
+    let latestPosts: Awaited<ReturnType<typeof getPosts>>["data"] = [];
+    try {
+        const posts = await getPosts();
+        latestPosts = (posts.data ?? []).slice(0, 2);
+    } catch {
+        latestPosts = [];
+    }
+
     return (
-        <HomePageLayout>
-            <section>
-                <Container className={`flex flex-col items-center mt-12`}>
-                    <div className={'xl:w-1/2'}>
-                        <Title text={t('main.title')} size={'2xl'} className={'font-bold'} />
-                        {/*<Title text={'Hello. I am Emil Ibraimov.'} size={'2xl'} className={'font-bold'}/>*/}
-                        <p className={`whitespace-pre-line`}>
+        <div className="min-h-[70vh]">
+            <Container className="pt-16 pb-32">
+                <section className="max-w-3xl mx-auto text-center space-y-8">
+                    <div className="space-y-4">
+                        <Title
+                            text={t('main.title')}
+                            size="2xl"
+                            className="font-bold tracking-tight"
+                        />
+                        <p className="text-lg md:text-xl text-muted-foreground font-medium">
+                            {t('main.role')}
+                        </p>
+                        <p className="text-base md:text-lg text-muted-foreground leading-relaxed whitespace-pre-line">
                             {t('main.description')}
-                            {/*A front-end developer with 3.5 years of experience specializing in creating responsive and*/}
-                            {/*user-friendly web applications using modern frameworks like React and Next.js. <br/>*/}
-                            {/*I&#39;m passionate about solving complex problems, continuously learning new technologies,*/}
-                            {/*and*/}
-                            {/*building clean,*/}
-                            {/*maintainable code. This website showcases my technical expertise and projects that highlight*/}
-                            {/*my*/}
-                            {/*skills in real-time applications, state management, and asynchronous operations.*/}
                         </p>
                     </div>
-                </Container>
-            </section>
-            <section>
-                <Container>
-                    <div className="grid grid-cols-12 gap-[1.875rem]">
-                        <Filter className={'xl:col-span-3 col-span-12'} />
-                        <PracticeGroupList className={`xl:col-span-9 col-span-12`} />
+
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                        <Button asChild size="lg">
+                            <Link href="/labs">
+                                {t('main.ctaLabs')}
+                                <ArrowRight className="w-4 h-4" />
+                            </Link>
+                        </Button>
+                        <Button asChild size="lg" variant="outline">
+                            <Link href="/blog">{t('main.ctaBlog')}</Link>
+                        </Button>
+                        <Button asChild size="lg" variant="outline">
+                            <Link href="/cv">{t('main.ctaResume')}</Link>
+                        </Button>
+                        <Button asChild size="lg" variant="ghost">
+                            <Link href="/about">{t('main.ctaAbout')}</Link>
+                        </Button>
                     </div>
-                </Container>
-            </section>
-        </HomePageLayout>
+
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                        <Button asChild variant="secondary" size="sm">
+                            <Link href="/tools">
+                                {t('main.ctaTools')}
+                                <span className="text-xs opacity-70">· {t('main.soon')}</span>
+                            </Link>
+                        </Button>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground max-w-xl mx-auto pt-4">
+                        {t('main.sectionsHint')}
+                    </p>
+                </section>
+
+                {latestPosts.length > 0 && (
+                    <section className="max-w-3xl mx-auto mt-20 space-y-8">
+                        <div className="flex items-end justify-between gap-4">
+                            <Title text={t('blog.latest')} size="lg" className="font-semibold" />
+                            <Link
+                                href="/blog"
+                                className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                            >
+                                {t('blog.viewAll')}
+                            </Link>
+                        </div>
+                        <div className="space-y-10 text-left">
+                            {latestPosts.map((post) => (
+                                <BlogPostCard key={post.documentId} post={post} />
+                            ))}
+                        </div>
+                    </section>
+                )}
+            </Container>
+        </div>
     )
 }

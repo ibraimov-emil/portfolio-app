@@ -11,7 +11,7 @@ const ShareResumeButton: React.FC<ShareResumeButtonProps> = ({skills}) => {
     const [copied, setCopied] = useState(false)
 
     const copyLink = async () => {
-        const url = `${window.location.origin}/resume?skills=${skills}`
+        const url = `${window.location.origin}/cv?skills=${skills}`
         try {
             await navigator.clipboard.writeText(url)
             setCopied(true)

@@ -1,0 +1,56 @@
+import React from "react";
+import { Container } from "@/components/shared/container";
+import { Title } from "@/components/shared/title";
+import { Metadata } from "next";
+import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import { getPosts } from "@/services/post";
+import { BlogPostCard } from "@/components/shared/blog-post-card";
+import ErrorHandler from "@/components/shared/ErrorHandler";
+
+export const metadata: Metadata = {
+    title: "Blog | Emil Ibraimov",
+    description: "Notes on frontend, Next.js, and product UI",
+};
+
+export const revalidate = 60;
+
+export default async function BlogPage() {
+    const messages = await getServerTranslations();
+    const t = createServerTranslator(messages);
+
+    let posts;
+    let errorMessage: string | null = null;
+
+    try {
+        posts = await getPosts();
+    } catch (error) {
+        errorMessage = error?.toString() ?? t("blog.loadError");
+    }
+
+    const items = posts?.data ?? [];
+
+    return (
+        <div className="min-h-screen">
+            <Container>
+                <section className="mb-12 max-w-3xl space-y-3">
+                    <Title text={t("blog.title")} size="2xl" className="font-bold" />
+                    <p className="text-lg text-muted-foreground leading-relaxed">
+                        {t("blog.description")}
+                    </p>
+                </section>
+
+                {errorMessage ? (
+                    <ErrorHandler error={errorMessage} />
+                ) : items.length === 0 ? (
+                    <p className="text-muted-foreground max-w-xl">{t("blog.empty")}</p>
+                ) : (
+                    <div className="max-w-3xl space-y-10">
+                        {items.map((post) => (
+                            <BlogPostCard key={post.documentId} post={post} />
+                        ))}
+                    </div>
+                )}
+            </Container>
+        </div>
+    );
+}
