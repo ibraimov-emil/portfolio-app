@@ -78,7 +78,7 @@
 ## API и интеграции (план)
 
 - Strapi: CRUD Post; public find только `published`
-- Django: `/api/tracker/...` (projects, tasks, start/stop, reports)
+- Django: `/api/tracker/...` (projects, tasks, start/stop, reports); auth: `/api/auth/telegram/webapp/` (initData) и `/api/auth/telegram/login/` (Login Widget)
 - n8n: webhooks ↔ Strapi ↔ Telegram Bot API
 - Obsidian MCP: чтение/запись заметок vault (ТЗ, идеи постов, лог решений) — см. секцию Obsidian
 
@@ -164,9 +164,32 @@
 - [ ] Один активный таймер; экран «сегодня / неделя»
 - [ ] Только для авторизованных
 
-**DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени.
+**Telegram Mini App (чтобы трекер работал внутри Telegram):**
+- [ ] Публичный HTTPS-домен (Mini App не работает на `http://localhost` и приватных IP)
+- [ ] Подключить `https://telegram.org/js/telegram-web-app.js`, вызывать `Telegram.WebApp.ready()` и `expand()`
+- [ ] Учесть viewport и safe area: `viewport-fit=cover`, `--tg-viewport-height`, `safe-area-inset-*`; тема из `themeParams` → CSS-переменные; не ломать скролл и нижние кнопки
+- [ ] Вход в Mini App: фронтенд передаёт `Telegram.WebApp.initData` на backend (заголовок `X-Telegram-Init-Data`, не в query string)
+- [ ] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date` (TTL ≤ 5–10 мин) и `query_id`; не доверять `initDataUnsafe`
+- [ ] После валидации — find-or-create Django User по `telegram_id`, выдать HttpOnly session cookie (или короткоживущий JWT); связать с существующим пользователем, если он уже входил через Telegram
+- [ ] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/tools/tracker`; опционально `start_param` для проекта/задачи
+- [ ] CORS/CSRF: разрешить только свой origin, cookie `Secure` + `SameSite=Lax`, CSRF для session-auth; rate limit на auth-эндпоинт
+- [ ] Внешние ссылки — только через `Telegram.WebApp.openLink`, без `window.open`/выхода в браузер
+- [ ] Проверка: iOS + Android + Desktop, светлая/тёмная тема, узкий экран, повторный вход после истечения сессии
 
-**Позже (4b):** Telegram start/stop, CSV export, теги, связка «время на пост/фичу».
+**Вход на сайте через Telegram:**
+- [ ] В BotFather привязать домен сайта (`/setdomain`) и указать `TELEGRAM_LOGIN_BOT_USERNAME`
+- [ ] На `/login` добавить кнопку **«Войти через Telegram»** (Telegram Login Widget или OAuth `oauth.telegram.org`), без ввода пароля
+- [ ] Backend endpoint (например `POST /api/auth/telegram/login/`): валидировать `hash` по алгоритму Login Widget (`secret = SHA256(bot_token)`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date`, отклонять повторное использование
+- [ ] Find-or-create пользователя по `telegram_id`; хранить `telegram_id`, `username`, `first_name`, `last_name`, `photo_url` (опционально); не запрашивать телефон без необходимости
+- [ ] Один Telegram-аккаунт = один пользователь; при конфликте — явная привязка к существующему аккаунту, без дублей
+- [ ] Выдать HttpOnly session cookie (`Secure`, `SameSite=Lax`) + CSRF; logout и истечение сессии работают
+- [ ] Ошибки: домен не привязан, устаревший `auth_date`, неверная подпись, пользователь заблокирован — понятные сообщения без утечки деталей
+- [ ] Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`; секреты только на backend
+- [ ] Проверка: вход с сайта в обычном браузере и из Telegram WebView; после входа `/tools/tracker` доступен, без входа — 401/redirect на `/login`
+
+**DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Трекер открывается как Mini App из бота, а на сайте работает вход через Telegram без пароля.
+
+**Позже (4b):** Telegram start/stop командами бота, CSV export, теги, связка «время на пост/фичу».
 
 ---
 

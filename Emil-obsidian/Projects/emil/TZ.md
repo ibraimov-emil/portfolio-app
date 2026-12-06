@@ -42,6 +42,22 @@ Proof: Labs, Blog, Time tracker, Film themes.
 ### 4 — Time tracker
 - Django Project/Task/TimeEntry, Start/Stop, `/tools/tracker`
 
+**Telegram Mini App (чтобы работало в Telegram):**
+- Публичный HTTPS-домен, `telegram-web-app.js`, `ready()`/`expand()`, viewport + safe area, `themeParams` → CSS-переменные
+- Авторизация по `Telegram.WebApp.initData`: `secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, `hash = HMAC_SHA256(key=secret, msg=data_check_string)`, проверка `auth_date` и `query_id`, только backend; `initDataUnsafe` не доверять
+- Django endpoint `POST /api/auth/telegram/webapp/` → find-or-create User по `telegram_id` → HttpOnly session/JWT
+- Меню бота (`setChatMenuButton`/BotFather) ведёт на `/tools/tracker`; опционально `start_param` для проекта/задачи
+- CORS/CSRF только свой origin, Secure + SameSite cookie, rate limit; внешние ссылки через `Telegram.WebApp.openLink`
+- Проверка iOS/Android/Desktop, светлая/тёмная тема, повторный вход после истечения сессии
+
+**Вход на сайте через Telegram:**
+- BotFather: `/setdomain`; кнопка «Войти через Telegram» на `/login` (Login Widget или OAuth `oauth.telegram.org`)
+- Backend валидирует `hash` (`secret = SHA256(bot_token)`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверяет `auth_date`, защита от replay
+- Find-or-create по `telegram_id`, хранение username/имени/photo_url, один Telegram = один пользователь, без дублей
+- HttpOnly session (`Secure`, `SameSite=Lax`) + CSRF, logout; понятные ошибки без утечки деталей
+- Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`
+- DoD: Mini App открывается из бота и стартует таймер; на сайте вход через Telegram даёт доступ к `/tools/tracker` без пароля
+
 ### 5 — Film pages
 - `/films/[slug]` в стиле фильмов (tokens)
 

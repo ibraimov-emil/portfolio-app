@@ -5,6 +5,7 @@
 - **Нет public case studies** из резюме (NDA). Resume/About — обобщения; proof через Labs/Blog/Tools.
 - **Blog контент в Strapi** (`Post`), не в Django.
 - **Time tracker** планируется в Django (`python-backend`).
+- **Auth трекера/сайта:** Telegram Mini App (`initData` → Django session) и Telegram Login Widget для входа на сайте; пароль не обязателен, один Telegram = один пользователь.
 - **Видимость поста:** Strapi draft&publish **и** поле `status=published` (готово к n8n).
 - **Body** = richtext/markdown → `react-markdown` + remark-gfm на клиенте.
 - **AI context:** `AI_CONTEXT.md` в репо + зеркало в Obsidian `Projects/emil/`.
