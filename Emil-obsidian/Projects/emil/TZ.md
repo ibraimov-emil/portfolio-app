@@ -23,8 +23,21 @@ Proof: Labs, Blog, Time tracker, Film themes.
 - Home teaser (до 2 постов)
 - **Ручная публикация:** status=`published` + Publish в Strapi
 
-### 3 — n8n + Telegram
-- draft → pending_review → Telegram approve/edit/reject → published
+### 3 — n8n + Telegram ✅
+- n8n workflow: `automation/n8n/blog-draft.workflow.json` → create/update Post `pending_review` (всегда `?status=draft`)
+- Бот: `telegram-bot/` — whitelist, `/draft`, `/pending`, preview, Publish / Edit / Reject
+- Нижние кнопки: «✍️ Написать пост» (визард) и «🤖 Сгенерировать» (AI по запросу)
+- Edit → patch `body` → новое превью; отмена — inline-кнопка или `/cancel`
+- Publish → `published` + `publishedAt`, кнопка меняется на «Опубликовано»; Reject → `rejected`
+- Кнопка «Открыть на сайте» только для публичного HTTP(S); `localhost` Telegram не принимает
+
+### 3b — AI-автопостинг ✅
+- `automation/n8n/blog-autopost.workflow.json`: schedule или `POST /webhook/blog-generate` → последние published-посты → промпт → AI → Strapi `pending_review` → Telegram
+- AI: OpenRouter по умолчанию (`AI_CHAT_URL`, `AI_MODEL`, `AI_API_KEY`); подойдёт любой OpenAI-compatible endpoint
+- Настройки контента: `BLOG_TOPICS`, `BLOG_SOURCE_TEXT` (что сокращать), `BLOG_LANGUAGE`, `BLOG_POST_WORDS`, `BLOG_TONE`, `BLOG_AUTHOR_CONTEXT`
+- Дедупликация: последние 10 заголовков + суффикс к занятому slug
+- Расписание по умолчанию: понедельник 10:00
+- **n8n v2:** миграция с v1 выполнена 06.12.2026 (n8n 2.50.7 + Node 24, workflow опубликованы, webhook и AI-генерация проверены)
 
 ### 4 — Time tracker
 - Django Project/Task/TimeEntry, Start/Stop, `/tools/tracker`

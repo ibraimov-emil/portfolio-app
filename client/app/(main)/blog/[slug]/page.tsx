@@ -11,6 +11,7 @@ import { formatPostDate } from "@/lib/post-date";
 import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { getStrapiMediaUrl } from "@/lib/utils";
 
 export const revalidate = 60;
 
@@ -33,6 +34,8 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
         };
     }
 
+    const coverUrl = getStrapiMediaUrl(post.cover?.url);
+
     return {
         title: `${post.title} | Emil Ibraimov`,
         description: post.excerpt || post.title,
@@ -41,9 +44,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
             description: post.excerpt || undefined,
             type: "article",
             publishedTime: post.publishedAt || undefined,
-            images: post.cover?.url
-                ? [`${process.env.NEXT_PUBLIC_API_URL_IMAGE}${post.cover.url}`]
-                : undefined,
+            images: coverUrl ? [coverUrl] : undefined,
         },
     };
 }
@@ -61,9 +62,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         notFound();
     }
 
-    const coverUrl = post.cover?.url
-        ? `${process.env.NEXT_PUBLIC_API_URL_IMAGE}${post.cover.url}`
-        : null;
+    const coverUrl = getStrapiMediaUrl(post.cover?.url);
 
     return (
         <article className="min-h-screen">

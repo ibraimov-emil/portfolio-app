@@ -1,7 +1,7 @@
 import React from 'react'
 import { Title } from "@/components/shared/title";
 import { Container } from "@/components/shared/container";
-import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
@@ -11,13 +11,16 @@ import { BlogPostCard } from "@/components/shared/blog-post-card";
 export const revalidate = 60;
 
 export default async function Page() {
-    const messages = await getServerTranslations();
+    const [messages, locale] = await Promise.all([
+        getServerTranslations(),
+        getServerLocale(),
+    ]);
     const t = createServerTranslator(messages);
 
     let latestPosts: Awaited<ReturnType<typeof getPosts>>["data"] = [];
     try {
-        const posts = await getPosts();
-        latestPosts = (posts.data ?? []).slice(0, 2);
+        const posts = await getPosts({ pageSize: 2 });
+        latestPosts = posts.data ?? [];
     } catch {
         latestPosts = [];
     }
@@ -85,7 +88,7 @@ export default async function Page() {
                         </div>
                         <div className="space-y-10 text-left">
                             {latestPosts.map((post) => (
-                                <BlogPostCard key={post.documentId} post={post} />
+                                <BlogPostCard key={post.documentId} post={post} locale={locale} />
                             ))}
                         </div>
                     </section>

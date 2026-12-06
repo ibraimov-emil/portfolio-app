@@ -1,0 +1,15 @@
+{
+  "name": "emil-telegram-blog-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram approval bot for the Strapi blog (phase 3)",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "check": "node --check src/index.js && node --check src/bot.js && node --check src/server.js && node --check src/strapi.js && node --check src/telegram.js && node --check src/format.js && node --check src/config.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -10,6 +10,10 @@
 .env.production.example
 .env.example
 
+# Keep committed env templates
+!backend/.env.example
+!telegram-bot/.env.example
+
 # Dependencies
 node_modules/
 **/node_modules/
@@ -58,3 +62,8 @@ venv/
 
 # Vercel
 .vercel
+
+# n8n local runtime
+automation/n8n/.env
+automation/n8n/.n8n/
+automation/n8n/backups/

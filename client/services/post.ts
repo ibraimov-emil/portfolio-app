@@ -11,12 +11,19 @@ const publishedFilters = {
     },
 };
 
-export const getPosts = async (): Promise<PostsCombine> => {
+interface GetPostsOptions {
+    pageSize?: number;
+}
+
+export const getPosts = async ({ pageSize = 100 }: GetPostsOptions = {}): Promise<PostsCombine> => {
     const { data } = await axiosInstance.get("/posts", {
         params: {
             filters: publishedFilters,
             populate: postPopulate,
             sort: ["publishedAt:desc", "createdAt:desc"],
+            pagination: {
+                pageSize,
+            },
         },
     });
 

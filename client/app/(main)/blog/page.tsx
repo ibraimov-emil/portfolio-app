@@ -2,7 +2,7 @@ import React from "react";
 import { Container } from "@/components/shared/container";
 import { Title } from "@/components/shared/title";
 import { Metadata } from "next";
-import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
 import { getPosts } from "@/services/post";
 import { BlogPostCard } from "@/components/shared/blog-post-card";
 import ErrorHandler from "@/components/shared/ErrorHandler";
@@ -15,7 +15,10 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function BlogPage() {
-    const messages = await getServerTranslations();
+    const [messages, locale] = await Promise.all([
+        getServerTranslations(),
+        getServerLocale(),
+    ]);
     const t = createServerTranslator(messages);
 
     let posts;
@@ -46,7 +49,7 @@ export default async function BlogPage() {
                 ) : (
                     <div className="max-w-3xl space-y-10">
                         {items.map((post) => (
-                            <BlogPostCard key={post.documentId} post={post} />
+                            <BlogPostCard key={post.documentId} post={post} locale={locale} />
                         ))}
                     </div>
                 )}

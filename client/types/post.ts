@@ -1,6 +1,6 @@
 import type { Meta, Photo } from "@/types/general";
 
-export type PostStatus = "draft" | "pending_review" | "scheduled" | "published";
+export type PostStatus = "draft" | "pending_review" | "scheduled" | "published" | "rejected";
 export type PostSource = "manual" | "n8n";
 
 export interface PostsCombine {

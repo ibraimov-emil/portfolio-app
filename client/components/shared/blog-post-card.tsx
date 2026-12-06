@@ -3,15 +3,15 @@ import Link from "next/link";
 import Image from "next/image";
 import type { PostItem } from "@/types/post";
 import { formatPostDate } from "@/lib/post-date";
+import { getStrapiMediaUrl } from "@/lib/utils";
 
 interface BlogPostCardProps {
     post: PostItem;
+    locale?: string;
 }
 
-export function BlogPostCard({ post }: BlogPostCardProps) {
-    const coverUrl = post.cover?.url
-        ? `${process.env.NEXT_PUBLIC_API_URL_IMAGE}${post.cover.url}`
-        : null;
+export function BlogPostCard({ post, locale = "en" }: BlogPostCardProps) {
+    const coverUrl = getStrapiMediaUrl(post.cover?.url);
 
     return (
         <article className="group border-b border-border pb-8 last:border-b-0">
@@ -33,7 +33,7 @@ export function BlogPostCard({ post }: BlogPostCardProps) {
                             dateTime={post.publishedAt}
                             className="text-xs uppercase tracking-wider text-muted-foreground"
                         >
-                            {formatPostDate(post.publishedAt)}
+                            {formatPostDate(post.publishedAt, locale)}
                         </time>
                     )}
                     <h2 className="text-2xl font-semibold tracking-tight group-hover:text-primary transition-colors">

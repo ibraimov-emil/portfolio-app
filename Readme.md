@@ -227,3 +227,55 @@
    - При старте Strapi bootstrap также пытается выдать Public `find`/`findOne` для `Post`.
 3. В **Content Manager** создайте и **ОПУБЛИКУЙТЕ (Publish)** записи.
 4. Для блога (`Post`): заполните `title`, `slug`, `body` (markdown), выставьте **status = published**, затем **Publish**. Сайт: `/blog`, `/blog/[slug]`.
+
+---
+
+## 🤖 Автопостинг: Telegram-бот + n8n (фазы 3–3b)
+
+Полный цикл: **черновик → Telegram-превью → Publish / Edit / Reject → сайт**.
+
+- **Бот:** [`telegram-bot/`](./telegram-bot/README.md) — отдельный Node.js 20+ сервис без npm-зависимостей.
+  - кнопки внизу **✍️ Написать пост**, **🤖 Сгенерировать** и **❌ Отменить**;
+  - `/draft Заголовок` + текст — создать черновик;
+  - `/generate` — AI-генерация по запросу;
+  - `/pending` — посты на проверке;
+  - кнопки Publish / Edit / Reject под превью; после публикации Publish становится «Опубликовано»;
+  - whitelist через `TELEGRAM_ADMIN_IDS` (пустой список блокирует всех);
+  - `POST /webhooks/draft` — приём черновиков от n8n.
+- **n8n:** [`automation/n8n/`](./automation/n8n/README.md) — два workflow:
+  - `blog-autopost.workflow.json` — по расписанию или webhook `blog-generate`: AI выбирает тему, пишет пост, создаёт черновик `pending_review` и отправляет его боту;
+  - `blog-draft.workflow.json` — webhook для создания/обновления черновика из внешнего запроса.
+- **AI:** OpenRouter по умолчанию (`https://openrouter.ai/api/v1/chat/completions`); подойдёт любой OpenAI-совместимый endpoint (`AI_CHAT_URL`, `AI_MODEL`, `AI_API_KEY`). Ключ хранится только в env n8n.
+- **Strapi API token:** нужен для `find/findOne/create/update` Post; хранится только в env бота/n8n.
+
+Быстрый старт:
+
+```bash
+cd telegram-bot
+cp .env.example .env
+# заполнить TELEGRAM_BOT_TOKEN, TELEGRAM_ADMIN_IDS, STRAPI_API_TOKEN
+npm start
+```
+
+Затем в Telegram: `/start` → кнопка **✍️ Написать пост** (заголовок, затем текст)
+или **🤖 Сгенерировать** для AI-поста по запросу.
+
+Локальный n8n (Windows, n8n v2 + Node 24; v1 поддерживается до 31.01.2027):
+
+```powershell
+nvm install 24.12.0
+$node = Join-Path $env:APPDATA "nvm\v24.12.0"
+$prefix = Join-Path $env:LOCALAPPDATA "n8n-v2"
+$env:PATH = "$node;$env:PATH"
+& "$node\npm.cmd" install --prefix $prefix n8n@2.50.7 --no-fund --no-audit
+
+cd automation/n8n
+if (-not (Test-Path .env)) { Copy-Item env.example .env }   # заполнить токены
+.\backup-n8n.cmd
+.\import-workflows.cmd
+.\start-n8n.cmd
+```
+
+UI: http://localhost:5678. Подробнее — в [`automation/n8n/README.md`](./automation/n8n/README.md).
+
+> Бот — long-running процесс (Docker/VPS). n8n в облаке должен видеть публичный URL бота; локально n8n может обращаться к `http://telegram-bot:8080`.

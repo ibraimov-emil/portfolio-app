@@ -1,0 +1,310 @@
+{
+  "name": "Blog: AI autopost -> Telegram approval",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "353fda86-bd60-42f0-b932-2cd128ceb4f6",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.STRAPI_URL }}/api/posts?status=published&sort=createdAt:desc&pagination[pageSize]=10&fields[0]=title&fields[1]=slug",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.STRAPI_API_TOKEN }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ba9d5295-7f68-4628-ba3d-fe9d2deab1be",
+      "name": "Strapi: recent posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "jsCode": "const recentPosts = $input.first().json.data ?? [];\nconst recentTitles = recentPosts.map((post) => String(post.title || \"\").trim()).filter(Boolean);\nconst recentSlugs = recentPosts.map((post) => String(post.slug || \"\").trim()).filter(Boolean);\n\nconst topics = String($env.BLOG_TOPICS || \"frontend development, AI tools, Next.js, Strapi, side projects\")\n  .split(\",\")\n  .map((topic) => topic.trim())\n  .filter(Boolean);\n\nconst language = String($env.BLOG_LANGUAGE || \"ru\").trim();\nconst words = Number($env.BLOG_POST_WORDS || 600) || 600;\nconst tone = String($env.BLOG_TONE || \"practical, honest, no hype, no corporate buzzwords\").trim();\nconst authorContext = String($env.BLOG_AUTHOR_CONTEXT || \"Personal blog of a frontend developer working with React, Next.js, TypeScript, Strapi, AI tools and side projects.\").trim();\nconst extraPrompt = String($env.BLOG_EXTRA_PROMPT || \"\").trim();\nconst sourceText = String($env.BLOG_SOURCE_TEXT || \"\").trim().slice(0, 6000);\nconst today = new Date().toISOString().slice(0, 10);\n\nif (!$env.AI_MODEL) throw new Error(\"AI_MODEL is required\");\nif (!$env.AI_API_KEY) throw new Error(\"AI_API_KEY is required\");\n\nconst systemPrompt = [\n  \"You are an editor for a personal developer blog.\",\n  `Write in language: ${language}.`,\n  `Author context: ${authorContext}`,\n  `Tone: ${tone}.`,\n  \"Pick ONE specific, useful topic from the provided topic list. Do not repeat recent posts.\",\n  \"Prefer a timely, concrete angle (a recent shift, a common mistake, a practical comparison) over a generic listicle.\",\n  `Target length: about ${words} words.`,\n  \"Return ONLY a valid JSON object. No markdown fences, no commentary.\",\n  'JSON shape: {\"title\": \"...\", \"slug\": \"...\", \"excerpt\": \"...\", \"body\": \"...\"}',\n  \"body must be GitHub-flavored Markdown with a short intro, 2-4 sections with headings, and a practical takeaway.\",\n  \"slug must be lowercase latin kebab-case.\",\n  \"excerpt must be 1-2 sentences, max 200 characters.\",\n  \"Do not invent personal facts, employers, clients, metrics, or NDA-protected details.\",\n  \"Do not claim the author has experience that is not in the author context.\",\n];\n\nif (extraPrompt) systemPrompt.push(`Additional editor instructions: ${extraPrompt}`);\nif (sourceText) systemPrompt.push(`Source material to condense into a post (do not quote it verbatim):\\n${sourceText}`);\n\nconst userPrompt = [\n  `Today: ${today}.`,\n  `Topics: ${topics.join(\"; \")}.`,\n  recentTitles.length\n    ? `Recent posts (avoid repeating):\\n- ${recentTitles.join(\"\\n- \")}`\n    : \"Recent posts: none.\",\n  \"Choose a fresh angle and write the next post.\",\n].join(\"\\n\\n\");\n\nconst aiBody = {\n  model: String($env.AI_MODEL).trim(),\n  messages: [\n    { role: \"system\", content: systemPrompt.join(\"\\n\") },\n    { role: \"user\", content: userPrompt },\n  ],\n  temperature: Number($env.AI_TEMPERATURE || 0.7),\n};\n\nif (String($env.AI_JSON_MODE || \"true\").toLowerCase() !== \"false\") {\n  aiBody.response_format = { type: \"json_object\" };\n}\n\nconst maxTokens = Number($env.AI_MAX_TOKENS || 0);\nif (maxTokens > 0) aiBody.max_tokens = maxTokens;\n\nreturn [{\n  json: {\n    aiBody,\n    aiChatUrl: String($env.AI_CHAT_URL || \"https://api.openai.com/v1/chat/completions\").trim(),\n    chatId: String($env.TELEGRAM_CHAT_ID || \"\").trim(),\n    recentSlugs,\n  },\n}];"
+      },
+      "id": "a8ca93c2-644f-4992-bbca-82bb094c996b",
+      "name": "Build AI prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.aiChatUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.AI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.aiBody) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "b8cf0439-df45-43d5-8084-9e1be23b335f",
+      "name": "AI: generate post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nlet content = response?.choices?.[0]?.message?.content;\n\nif (Array.isArray(content)) {\n  content = content\n    .map((part) => (typeof part === \"string\" ? part : part?.text || \"\"))\n    .join(\"\");\n}\n\ncontent = String(content || \"\").trim();\nif (!content) throw new Error(\"AI response has no content\");\n\nlet raw = content\n  .replace(/^```(?:json)?\\s*/i, \"\")\n  .replace(/\\s*```$/, \"\")\n  .trim();\n\nconst firstBrace = raw.indexOf(\"{\");\nconst lastBrace = raw.lastIndexOf(\"}\");\nif (firstBrace !== -1 && lastBrace > firstBrace) {\n  raw = raw.slice(firstBrace, lastBrace + 1);\n}\n\nlet parsed;\ntry {\n  parsed = JSON.parse(raw);\n} catch (error) {\n  throw new Error(`AI returned invalid JSON: ${error.message}\\n${raw.slice(0, 500)}`);\n}\n\nlet title = String(parsed.title || \"\").trim();\nlet body = String(parsed.body || \"\").trim();\nlet excerpt = String(parsed.excerpt || \"\").trim();\n\nif (!title) throw new Error(\"AI returned no title\");\nif (!body) throw new Error(\"AI returned no body\");\n\nif (title.length > 250) title = `${title.slice(0, 247).trimEnd()}...`;\n\nconst TRANSLITERATION = {\n  а: \"a\", б: \"b\", в: \"v\", г: \"g\", д: \"d\", е: \"e\", ё: \"e\",\n  ж: \"zh\", з: \"z\", и: \"i\", й: \"y\", к: \"k\", л: \"l\", м: \"m\",\n  н: \"n\", о: \"o\", п: \"p\", р: \"r\", с: \"s\", т: \"t\", у: \"u\",\n  ф: \"f\", х: \"h\", ц: \"ts\", ч: \"ch\", ш: \"sh\", щ: \"sch\",\n  ъ: \"\", ы: \"y\", ь: \"\", э: \"e\", ю: \"yu\", я: \"ya\",\n  і: \"i\", ї: \"yi\", є: \"ye\", ґ: \"g\",\n};\n\nfunction slugify(value) {\n  return String(value || \"\")\n    .toLowerCase()\n    .split(\"\")\n    .map((char) => TRANSLITERATION[char] ?? char)\n    .join(\"\")\n    .replace(/[^a-z0-9]+/g, \"-\")\n    .replace(/^-+|-+$/g, \"\")\n    .slice(0, 80);\n}\n\nlet slug = slugify(parsed.slug || title);\nif (!slug) slug = `post-${Date.now().toString(36)}`;\n\nconst recentSlugs = ($(\"Build AI prompt\").first().json.recentSlugs || []).map(String);\nif (recentSlugs.includes(slug)) {\n  let n = 2;\n  while (recentSlugs.includes(`${slug}-${n}`)) n += 1;\n  slug = `${slug}-${n}`;\n}\n\nif (!excerpt) {\n  excerpt = body\n    .replace(/[#>*_`\\[\\]()!-]+/g, \" \")\n    .replace(/\\s+/g, \" \")\n    .trim()\n    .slice(0, 180);\n}\nif (excerpt.length > 200) excerpt = `${excerpt.slice(0, 197).trimEnd()}...`;\n\nconst chatId = String(\n  $(\"Build AI prompt\").first().json.chatId || $env.TELEGRAM_CHAT_ID || \"\"\n).trim();\nif (!chatId) throw new Error(\"TELEGRAM_CHAT_ID is required\");\n\nreturn [{ json: { title, slug, excerpt, body, chatId } }];"
+      },
+      "id": "495774e2-27f1-4ce7-a390-6bded564f914",
+      "name": "Parse AI post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.STRAPI_URL }}/api/posts?status=draft",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.STRAPI_API_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ data: { title: $json.title, slug: $json.slug, excerpt: $json.excerpt, body: $json.body, status: 'pending_review', source: 'n8n' } }) }}",
+        "options": {}
+      },
+      "id": "954e643e-d9c5-4bec-b783-3ef17b342988",
+      "name": "Strapi: create AI draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TELEGRAM_BOT_WEBHOOK_URL }}/webhooks/draft",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-bot-secret",
+              "value": "={{ $env.TELEGRAM_BOT_WEBHOOK_SECRET }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ post: $json.data, chatId: $('Parse AI post').first().json.chatId }) }}",
+        "options": {}
+      },
+      "id": "5279deb9-dff9-442d-a231-7c056a05800f",
+      "name": "Bot: send AI preview",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "blog-generate",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "e1f4a6c2-3b5d-4e7f-8a90-000000000001",
+      "name": "Generate Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        220
+      ],
+      "webhookId": "e1f4a6c2-3b5d-4e7f-8a90-000000000002"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst headers = item.headers || {};\nconst provided = headers[\"x-generate-secret\"] || headers[\"X-Generate-Secret\"] || \"\";\nconst expected = $env.BLOG_GENERATE_SECRET;\nif (!expected) throw new Error(\"BLOG_GENERATE_SECRET is not set in n8n env\");\nif (provided !== expected) throw new Error(\"Invalid generate secret\");\nreturn [{ json: { source: \"telegram\", chatId: item.body?.chatId ?? null } }];"
+      },
+      "id": "e1f4a6c2-3b5d-4e7f-8a90-000000000003",
+      "name": "Check generate secret",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -20,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Strapi: recent posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strapi: recent posts": {
+      "main": [
+        [
+          {
+            "node": "Build AI prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI prompt": {
+      "main": [
+        [
+          {
+            "node": "AI: generate post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: generate post": {
+      "main": [
+        [
+          {
+            "node": "Parse AI post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI post": {
+      "main": [
+        [
+          {
+            "node": "Strapi: create AI draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strapi: create AI draft": {
+      "main": [
+        [
+          {
+            "node": "Bot: send AI preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check generate secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check generate secret": {
+      "main": [
+        [
+          {
+            "node": "Strapi: recent posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "eb4d0ec6-b89c-44e7-b5c4-72adb2427bab",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
