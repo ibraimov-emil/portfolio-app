@@ -42,13 +42,16 @@ Proof: Labs, Blog, Time tracker, Film themes.
 ### 4 — Time tracker
 - Django Project/Task/TimeEntry, Start/Stop, `/tools/tracker`
 
-**Telegram Mini App (чтобы работало в Telegram):**
-- Публичный HTTPS-домен, `telegram-web-app.js`, `ready()`/`expand()`, viewport + safe area, `themeParams` → CSS-переменные
+**Telegram Mini App (весь сайт; позже — отдельные mini apps):**
+- Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`
+- Публичный HTTPS-домен, `telegram-web-app.js`, `ready()`/`expand()`, viewport + safe area, `themeParams` → CSS-переменные, `BackButton` → history.back(), closing confirmation
+- Auth-провайдер на всё приложение: при старте один раз валидирует `initData`; публичные страницы — без входа, защищённые (трекер) — 401/redirect на `/login`
 - Авторизация по `Telegram.WebApp.initData`: `secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, `hash = HMAC_SHA256(key=secret, msg=data_check_string)`, проверка `auth_date` и `query_id`, только backend; `initDataUnsafe` не доверять
 - Django endpoint `POST /api/auth/telegram/webapp/` → find-or-create User по `telegram_id` → HttpOnly session/JWT
-- Меню бота (`setChatMenuButton`/BotFather) ведёт на `/tools/tracker`; опционально `start_param` для проекта/задачи
-- CORS/CSRF только свой origin, Secure + SameSite cookie, rate limit; внешние ссылки через `Telegram.WebApp.openLink`
-- Проверка iOS/Android/Desktop, светлая/тёмная тема, повторный вход после истечения сессии
+- Меню бота (`setChatMenuButton`/BotFather) ведёт на `/`; `start_param`/`?tgWebAppStartParam=` → нужный маршрут (tracker, blog/…), навигация без полной перезагрузки
+- CORS/CSRF только свой origin, Secure + SameSite cookie, rate limit; внешние ссылки через `Telegram.WebApp.openLink` / `openTelegramLink`
+- Проверка: home, blog, CV, tracker на iOS/Android/Desktop, обе темы, back-кнопка, повторный вход после истечения сессии
+- Позже — разделение на несколько mini apps: отдельные URL/меню-кнопки (`/tg/tracker`, `/tg/blog`) при общем backend-auth; отдельный бот не обязателен
 
 **Вход на сайте через Telegram:**
 - BotFather: `/setdomain`; кнопка «Войти через Telegram» на `/login` (Login Widget или OAuth `oauth.telegram.org`)
@@ -56,7 +59,7 @@ Proof: Labs, Blog, Time tracker, Film themes.
 - Find-or-create по `telegram_id`, хранение username/имени/photo_url, один Telegram = один пользователь, без дублей
 - HttpOnly session (`Secure`, `SameSite=Lax`) + CSRF, logout; понятные ошибки без утечки деталей
 - Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`
-- DoD: Mini App открывается из бота и стартует таймер; на сайте вход через Telegram даёт доступ к `/tools/tracker` без пароля
+- DoD: весь сайт открывается как Mini App из бота, трекер стартует/останавливает таймер; на сайте вход через Telegram даёт доступ к `/tools/tracker` без пароля
 
 ### 5 — Film pages
 - `/films/[slug]` в стиле фильмов (tokens)

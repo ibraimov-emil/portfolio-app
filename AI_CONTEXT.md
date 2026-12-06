@@ -164,17 +164,22 @@
 - [ ] Один активный таймер; экран «сегодня / неделя»
 - [ ] Только для авторизованных
 
-**Telegram Mini App (чтобы трекер работал внутри Telegram):**
+**Telegram Mini App (весь сайт; позже — отдельные mini apps):**
+- [ ] Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`; отдельную урезанную версию не делаем
+- [ ] Общий Telegram-shell в корневом layout: `ready()`, `expand()`, `themeParams`, viewport + safe area, `BackButton` → history.back(), `enableClosingConfirmation` при несохранённых данных
+- [ ] Auth-провайдер на всё приложение: при старте один раз валидирует `initData`, хранит сессию; публичные страницы доступны без входа, защищённые (трекер) — 401/redirect на `/login`
 - [ ] Публичный HTTPS-домен (Mini App не работает на `http://localhost` и приватных IP)
 - [ ] Подключить `https://telegram.org/js/telegram-web-app.js`, вызывать `Telegram.WebApp.ready()` и `expand()`
 - [ ] Учесть viewport и safe area: `viewport-fit=cover`, `--tg-viewport-height`, `safe-area-inset-*`; тема из `themeParams` → CSS-переменные; не ломать скролл и нижние кнопки
 - [ ] Вход в Mini App: фронтенд передаёт `Telegram.WebApp.initData` на backend (заголовок `X-Telegram-Init-Data`, не в query string)
 - [ ] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date` (TTL ≤ 5–10 мин) и `query_id`; не доверять `initDataUnsafe`
 - [ ] После валидации — find-or-create Django User по `telegram_id`, выдать HttpOnly session cookie (или короткоживущий JWT); связать с существующим пользователем, если он уже входил через Telegram
-- [ ] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/tools/tracker`; опционально `start_param` для проекта/задачи
+- [ ] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/`; опционально `start_param` для проекта/задачи
+- [ ] Deep links: `start_param` / `?tgWebAppStartParam=` → нужный маршрут (например `tracker`, `blog/<slug>`); навигация внутри WebView без полной перезагрузки
 - [ ] CORS/CSRF: разрешить только свой origin, cookie `Secure` + `SameSite=Lax`, CSRF для session-auth; rate limit на auth-эндпоинт
-- [ ] Внешние ссылки — только через `Telegram.WebApp.openLink`, без `window.open`/выхода в браузер
-- [ ] Проверка: iOS + Android + Desktop, светлая/тёмная тема, узкий экран, повторный вход после истечения сессии
+- [ ] Внешние ссылки и `t.me` — только через `Telegram.WebApp.openLink` / `openTelegramLink`, без `window.open` и выхода в браузер
+- [ ] Проверка: все основные маршруты (home, blog, CV, tracker) в iOS/Android/Desktop, светлая/тёмная тема, узкий экран, back-кнопка, повторный вход после истечения сессии
+- [ ] Разделение на несколько Mini Apps позже: каждая — отдельный URL/меню-кнопка (например `/tg/tracker`, `/tg/blog`) при общем backend-auth; отдельный бот не обязателен
 
 **Вход на сайте через Telegram:**
 - [ ] В BotFather привязать домен сайта (`/setdomain`) и указать `TELEGRAM_LOGIN_BOT_USERNAME`
@@ -187,7 +192,7 @@
 - [ ] Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`; секреты только на backend
 - [ ] Проверка: вход с сайта в обычном браузере и из Telegram WebView; после входа `/tools/tracker` доступен, без входа — 401/redirect на `/login`
 
-**DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Трекер открывается как Mini App из бота, а на сайте работает вход через Telegram без пароля.
+**DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Весь сайт открывается как Telegram Mini App (публичные страницы + трекер), а на сайте работает вход через Telegram без пароля.
 
 **Позже (4b):** Telegram start/stop командами бота, CSV export, теги, связка «время на пост/фичу».
 
