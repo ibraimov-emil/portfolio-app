@@ -8,7 +8,7 @@ import { createServerTranslator, getServerTranslations } from "@/lib/server-loca
 
 export const metadata: Metadata = {
     title: "Tools | Emil Ibraimov",
-    description: "Tools — time tracker coming soon",
+    description: "Tools — a personal time tracker for projects and tasks",
 };
 
 export default async function ToolsPage() {
@@ -26,9 +26,14 @@ export default async function ToolsPage() {
                     <p className="text-muted-foreground leading-relaxed">
                         {t('comingSoon.toolsText')}
                     </p>
-                    <Button asChild variant="outline">
-                        <Link href="/">{t('comingSoon.backHome')}</Link>
+                    <Button asChild>
+                        <Link href="/tools/tracker">{t('comingSoon.openTracker')}</Link>
                     </Button>
+                    <div>
+                        <Button asChild variant="ghost">
+                            <Link href="/">{t('comingSoon.backHome')}</Link>
+                        </Button>
+                    </div>
                 </div>
             </Container>
         </div>

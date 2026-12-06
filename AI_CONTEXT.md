@@ -159,10 +159,10 @@
 ### Фаза 4 — Time tracker (MVP)
 **Цель:** проекты/задачи + Start/Stop таймер.
 
-- [ ] Django models + API + auth
-- [ ] UI `/tools/tracker` (или `/practice/tracker`): проекты → задачи → Start/Stop
-- [ ] Один активный таймер; экран «сегодня / неделя»
-- [ ] Только для авторизованных
+- [x] Django models + API + auth (Strapi JWT → `strapi_<id>`, session-auth вторым классом)
+- [x] UI `/tools/tracker` (или `/practice/tracker`): проекты → задачи → Start/Stop
+- [x] Один активный таймер; экран «сегодня / неделя»
+- [x] Только для авторизованных
 
 **Telegram Mini App (весь сайт; позже — отдельные mini apps):**
 - [ ] Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`; отдельную урезанную версию не делаем
@@ -357,3 +357,12 @@ Projects/emil/
 - Полный цикл Publish подтверждён: пост `typical-typescript-mistakes-in-nextjs` (`source=n8n`, создан 13:11:13) опубликован в 13:11:55 через Telegram-кнопку и отдаётся на `/blog/typical-typescript-mistakes-in-nextjs` (HTTP 200). Edit-cancel и новая нижняя кнопка «❌ Отменить» ждут ручной проверки в Telegram.
 - n8n v2: Node 24.12.0 установлен через nvm-windows, n8n 2.50.7 — локально в `%LOCALAPPDATA%\n8n-v2` (не глобально, чтобы не ломать backend на Node 22). `n8n-runtime.ps1` предпочитает v2 и подставляет Node 24; fallback — глобальный v1. Для установки нужен Node 24 первым в `PATH`: `isolated-vm` имеет prebuild только под Node 24 (abi137), под Node 22 npm пытается собрать его через node-gyp и падает без Visual Studio. Перед первым запуском v2 — `automation/n8n/backup-n8n.cmd` (копия `%USERPROFILE%\.n8n` в `automation/n8n/backups/`, папка gitignored). Все `.ps1` в `automation/n8n` сохранены в UTF-8 с BOM, иначе PowerShell 5.1 читает кириллицу как ANSI и ломает строки.
 - Миграция на n8n v2 выполнена 2026-12-06: бэкап `backups/n8n-20261206-164605`, n8n 2.50.7 запущен на Node 24, БД мигрирована. Оба workflow опубликованы (`active=1`, `activeVersionId`), генерация проверена: execution #8 success, создан `pending_review` пост `j2irjqs2yliyueefa86ngnqw`, Telegram-превью отправлено. CLI `publish:workflow` работает только после первого старта v2 (иначе scopes владельца ещё v1 и публикация падает «without permissions»). В логах v2: Python task runner недоступен (не используется), npm-пакет n8n 2.x получает только security-фиксы и в будущем заменяется Docker-образом; `binaryData` переименуют в `storage` в v3.
+
+### 2026-12-06 — OpenCode
+- Тема: фаза 4 — Time tracker MVP (backend + UI, без Telegram auth)
+- Backend: Django app `tracker` (`Project`, `Task`, `TimeEntry`), DRF-роутер `/api/tracker/`, `StrapiJWTAuthentication` + session-auth, ownership на уровне queryset/сериализатора. Один активный таймер — partial unique constraint `tracker_one_active_timer_per_user` (+ проверка `ended_at` после старта).
+- API: `me/`, CRUD `projects/` и `tasks/`, `time-entries/`, `active/`, `start/`, `stop/`, `summary/` (сегодня/всего, по проектам, 7 дней). 9 тестов проходят.
+- UI: `/tools/tracker` — проекты → задачи → Start/Stop, живой таймер, суммы «Today/All time», график за 7 дней, последние записи, создание проекта/задачи, отметка задачи выполненной. Активный таймер восстанавливается после reload. Ссылка добавлена на `/tools` (en/ru).
+- Локальная разработка переведена на SQLite (`python-backend/db.sqlite3`, gitignored), чтобы не зависеть от Neon. `.env` с Neon сохранён в `%TEMP%/opencode/python-backend.env.neon.bak`; миграция `tracker` в Neon пока не применена — `python manage.py migrate` к pooler падает `server closed the connection unexpectedly`, хотя прямой `psycopg2` работает. Для продакшна нужно повторить migrate с direct endpoint (без `-pooler`) или `CONN_MAX_AGE=0`.
+- Документация: README — локальный SQLite, JWT от Strapi, таблица эндпоинтов трекера; AI_CONTEXT — чеклист фазы 4.
+- Дальше: Telegram Mini App shell + Telegram Login Widget (`/api/auth/telegram/webapp/`, `/api/auth/telegram/login/`).

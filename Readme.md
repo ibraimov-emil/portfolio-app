@@ -86,9 +86,14 @@
    ```env
    DEBUG=True
    SECRET_KEY=django-insecure-local-dev-key
-   DATABASE_URL=postgres://user:password@host:5432/dbname?sslmode=require
+   # Локальная разработка: SQLite (файл создаётся автоматически)
+   DATABASE_URL=sqlite:///db.sqlite3
+   # Продакшн/общая БД: PostgreSQL (Neon)
+   # DATABASE_URL=postgres://user:password@host:5432/dbname?sslmode=require
    JWT_SECRET=your-strapi-jwt-secret
    ```
+   `JWT_SECRET` должен совпадать с `JWT_SECRET` Strapi: Django принимает JWT пользователя Strapi и создаёт локального пользователя `strapi_<id>`.
+   Если `DATABASE_URL` не задан, Django также использует `db.sqlite3` рядом с `manage.py`.
 5. Примените миграции:
    ```bash
    python manage.py migrate
@@ -101,7 +106,8 @@
    ```bash
    python manage.py runserver 8000
    ```
-   - API: `http://localhost:8000/api/marketplace/`
+   - Marketplace API: `http://localhost:8000/api/marketplace/`
+   - Time tracker API: `http://localhost:8000/api/tracker/`
    - Django Admin: `http://localhost:8000/admin/`
 
 ---
@@ -127,6 +133,27 @@
    npm run dev
    ```
    - Приложение откроется на: `http://localhost:3000`
+
+---
+
+## ⏱ Time tracker
+
+Приватный трекер доступен на `http://localhost:3000/tools/tracker` и требует входа через Strapi. Клиент отправляет `Authorization: Bearer <strapi-jwt>`, Django проверяет подпись общим `JWT_SECRET`.
+
+API (`python-backend/tracker`), база `/api/tracker/`:
+
+| Метод | Эндпоинт | Назначение |
+| --- | --- | --- |
+| `GET` | `me/` | текущий пользователь Django |
+| `GET/POST` | `projects/` | проекты пользователя |
+| `GET/POST` | `tasks/` | задачи проекта |
+| `GET` | `time-entries/` | последние записи времени |
+| `GET` | `time-entries/active/` | активный таймер (или `null`) |
+| `POST` | `time-entries/start/` | запустить таймер (`project`, опционально `task`) |
+| `POST` | `time-entries/stop/` | остановить активный таймер |
+| `GET` | `time-entries/summary/` | суммы за сегодня/всё время, по проектам и за 7 дней |
+
+Правило «один активный таймер на пользователя» гарантируется partial unique constraint в БД. Локальные тесты: `python manage.py test tracker`.
 
 ---
 

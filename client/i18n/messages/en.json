@@ -93,9 +93,10 @@
   },
   "comingSoon": {
     "toolsTitle": "Tools",
-    "toolsText": "First up: a personal time tracker for projects and tasks (start/stop timer). More tools may follow.",
+    "toolsText": "A personal time tracker for projects and tasks: one running timer, daily totals, and recent entries.",
+    "openTracker": "Open time tracker",
     "backHome": "Back home",
-    "badge": "Coming soon"
+    "badge": "Tools"
   },
   "auth": {
     "login": "Login",

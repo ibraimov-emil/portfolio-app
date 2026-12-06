@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     'django_filters',
     # Local
     'marketplace',
+    'tracker',
 ]
 
 MIDDLEWARE = [
@@ -99,6 +100,7 @@ CORS_ALLOW_ALL_ORIGINS = True # For development
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'marketplace.authentication.StrapiJWTAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
