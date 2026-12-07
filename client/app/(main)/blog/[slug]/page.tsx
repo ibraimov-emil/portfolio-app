@@ -5,7 +5,7 @@ import { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPostBySlug, getPostSlugs } from "@/services/post";
+import { getPostBySlug } from "@/services/post";
 import { Markdown } from "@/components/shared/markdown";
 import { formatPostDate } from "@/lib/post-date";
 import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
@@ -17,11 +17,6 @@ export const revalidate = 60;
 
 interface BlogPostPageProps {
     params: Promise<{ slug: string }>;
-}
-
-export async function generateStaticParams() {
-    const slugs = await getPostSlugs();
-    return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
