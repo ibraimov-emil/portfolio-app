@@ -6,13 +6,7 @@
       "runtime": "python3.12",
       "memory": 1024,
       "maxDuration": 60,
-      "includeFiles": [
-        "config/**",
-        "marketplace/**",
-        "tracker/**",
-        "telegram_auth/**",
-        "staticfiles/**"
-      ]
+      "includeFiles": "**/*"
     }
   },
   "rewrites": [
