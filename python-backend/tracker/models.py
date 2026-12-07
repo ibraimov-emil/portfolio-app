@@ -93,7 +93,7 @@ class TimeEntry(models.Model):
                 name="tracker_one_active_timer_per_user",
             ),
             models.CheckConstraint(
-                check=Q(ended_at__isnull=True) | Q(ended_at__gte=F("started_at")),
+                condition=Q(ended_at__isnull=True) | Q(ended_at__gte=F("started_at")),
                 name="tracker_entry_ends_after_start",
             ),
         ]
