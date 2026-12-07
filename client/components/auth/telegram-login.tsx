@@ -28,6 +28,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
     const [pending, setPending] = useState<TelegramLinkStart | null>(null);
     const [error, setError] = useState<string | null>(null);
     const cancelledRef = useRef(false);
+    const pollingRef = useRef(false);
 
     const successRef = useRef(onSuccess);
     successRef.current = onSuccess;
@@ -36,6 +37,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
         cancelledRef.current = false;
         return () => {
             cancelledRef.current = true;
+            pollingRef.current = false;
         };
     }, []);
 
@@ -55,9 +57,13 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
     const waitForConfirmation = async (start: TelegramLinkStart) => {
         const deadline = Date.now() + start.expires_in * 1000;
 
-        while (!cancelledRef.current && Date.now() < deadline) {
+        while (
+            pollingRef.current &&
+            !cancelledRef.current &&
+            Date.now() < deadline
+        ) {
             await sleep(POLL_INTERVAL_MS);
-            if (cancelledRef.current) {
+            if (!pollingRef.current || cancelledRef.current) {
                 return;
             }
 
@@ -67,6 +73,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
                 );
 
                 if (result.status === "ok") {
+                    pollingRef.current = false;
                     await refreshTelegramSession();
                     successRef.current?.();
                     return;
@@ -75,6 +82,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
                 const responseStatus = pollError?.response?.status;
 
                 if (responseStatus === 410) {
+                    pollingRef.current = false;
                     setError(
                         "Ссылка для входа устарела. Попробуйте ещё раз.",
                     );
@@ -82,6 +90,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
                 }
 
                 if (responseStatus === 409) {
+                    pollingRef.current = false;
                     try {
                         await refreshTelegramSession();
                         successRef.current?.();
@@ -94,6 +103,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
                 }
 
                 if (responseStatus === 404) {
+                    pollingRef.current = false;
                     setError("Ссылка не найдена. Запросите новую.");
                     return;
                 }
@@ -102,7 +112,8 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
             }
         }
 
-        if (!cancelledRef.current) {
+        if (pollingRef.current && !cancelledRef.current) {
+            pollingRef.current = false;
             setError(
                 "Не дождались подтверждения в Telegram. Попробуйте ещё раз.",
             );
@@ -122,6 +133,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
 
             setPending(start);
             setIsLoading(false);
+            pollingRef.current = true;
 
             // Open the Telegram app right away. The panel below always keeps a
             // clickable fallback for browsers that block custom schemes.
@@ -133,6 +145,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
 
             await waitForConfirmation(start);
         } catch (linkError: any) {
+            pollingRef.current = false;
             setError(
                 linkError?.response?.data?.detail ??
                     "Не удалось начать вход через Telegram. Попробуйте ещё раз.",
@@ -145,6 +158,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
     };
 
     const reset = () => {
+        pollingRef.current = false;
         setPending(null);
         setError(null);
         setIsLoading(false);
