@@ -165,32 +165,32 @@
 - [x] Только для авторизованных
 
 **Telegram Mini App (весь сайт; позже — отдельные mini apps):**
-- [ ] Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`; отдельную урезанную версию не делаем
-- [ ] Общий Telegram-shell в корневом layout: `ready()`, `expand()`, `themeParams`, viewport + safe area, `BackButton` → history.back(), `enableClosingConfirmation` при несохранённых данных
-- [ ] Auth-провайдер на всё приложение: при старте один раз валидирует `initData`, хранит сессию; публичные страницы доступны без входа, защищённые (трекер) — 401/redirect на `/login`
-- [ ] Публичный HTTPS-домен (Mini App не работает на `http://localhost` и приватных IP)
-- [ ] Подключить `https://telegram.org/js/telegram-web-app.js`, вызывать `Telegram.WebApp.ready()` и `expand()`
-- [ ] Учесть viewport и safe area: `viewport-fit=cover`, `--tg-viewport-height`, `safe-area-inset-*`; тема из `themeParams` → CSS-переменные; не ломать скролл и нижние кнопки
-- [ ] Вход в Mini App: фронтенд передаёт `Telegram.WebApp.initData` на backend (заголовок `X-Telegram-Init-Data`, не в query string)
-- [ ] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date` (TTL ≤ 5–10 мин) и `query_id`; не доверять `initDataUnsafe`
-- [ ] После валидации — find-or-create Django User по `telegram_id`, выдать HttpOnly session cookie (или короткоживущий JWT); связать с существующим пользователем, если он уже входил через Telegram
-- [ ] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/`; опционально `start_param` для проекта/задачи
+- [x] Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`; отдельную урезанную версию не делаем
+- [x] Общий Telegram-shell в корневом layout: `ready()`, `expand()`, `themeParams`, viewport + safe area, `BackButton` → history.back(); `setClosingConfirmation` есть в контексте, но формы пока не включают его для несохранённых данных
+- [x] Auth-провайдер на всё приложение: при старте один раз валидирует `initData`, хранит сессию; публичные страницы доступны без входа, защищённые (трекер) — 401/redirect на `/login`
+- [ ] Публичный HTTPS-домен (Mini App не работает на `http://localhost` и приватных IP) — нужен ручной шаг
+- [x] Подключить `https://telegram.org/js/telegram-web-app.js`, вызывать `Telegram.WebApp.ready()` и `expand()`
+- [x] Учесть viewport и safe area: `viewport-fit=cover`, `--tg-viewport-height`, `safe-area-inset-*`; тема из `themeParams` → CSS-переменные; не ломать скролл и нижние кнопки
+- [x] Вход в Mini App: фронтенд передаёт `Telegram.WebApp.initData` на backend (заголовок `X-Telegram-Init-Data`, не в query string)
+- [x] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date` (TTL ≤ 5–10 мин) и `query_id`; не доверять `initDataUnsafe`
+- [x] После валидации — find-or-create Django User по `telegram_id`, выдать HttpOnly session cookie (или короткоживущий JWT); связать с существующим пользователем, если он уже входил через Telegram
+- [x] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/`; опционально `start_param` для проекта/задачи (настраивается только при заданном `TELEGRAM_WEBAPP_URL`)
 - [ ] Deep links: `start_param` / `?tgWebAppStartParam=` → нужный маршрут (например `tracker`, `blog/<slug>`); навигация внутри WebView без полной перезагрузки
-- [ ] CORS/CSRF: разрешить только свой origin, cookie `Secure` + `SameSite=Lax`, CSRF для session-auth; rate limit на auth-эндпоинт
+- [x] CORS/CSRF: разрешить только свой origin, cookie `Secure` + `SameSite=Lax`, CSRF для session-auth; rate limit на auth-эндпоинт пока не сделан
 - [ ] Внешние ссылки и `t.me` — только через `Telegram.WebApp.openLink` / `openTelegramLink`, без `window.open` и выхода в браузер
-- [ ] Проверка: все основные маршруты (home, blog, CV, tracker) в iOS/Android/Desktop, светлая/тёмная тема, узкий экран, back-кнопка, повторный вход после истечения сессии
+- [ ] Проверка: все основные маршруты (home, blog, CV, tracker) в iOS/Android/Desktop, светлая/тёмная тема, узкий экран, back-кнопка, повторный вход после истечения сессии — проверено локально симуляцией `initData`, реальные устройства ждут публичного HTTPS
 - [ ] Разделение на несколько Mini Apps позже: каждая — отдельный URL/меню-кнопка (например `/tg/tracker`, `/tg/blog`) при общем backend-auth; отдельный бот не обязателен
 
 **Вход на сайте через Telegram:**
-- [ ] В BotFather привязать домен сайта (`/setdomain`) и указать `TELEGRAM_LOGIN_BOT_USERNAME`
-- [ ] На `/login` добавить кнопку **«Войти через Telegram»** (Telegram Login Widget или OAuth `oauth.telegram.org`), без ввода пароля
-- [ ] Backend endpoint (например `POST /api/auth/telegram/login/`): валидировать `hash` по алгоритму Login Widget (`secret = SHA256(bot_token)`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date`, отклонять повторное использование
-- [ ] Find-or-create пользователя по `telegram_id`; хранить `telegram_id`, `username`, `first_name`, `last_name`, `photo_url` (опционально); не запрашивать телефон без необходимости
-- [ ] Один Telegram-аккаунт = один пользователь; при конфликте — явная привязка к существующему аккаунту, без дублей
-- [ ] Выдать HttpOnly session cookie (`Secure`, `SameSite=Lax`) + CSRF; logout и истечение сессии работают
-- [ ] Ошибки: домен не привязан, устаревший `auth_date`, неверная подпись, пользователь заблокирован — понятные сообщения без утечки деталей
-- [ ] Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`; секреты только на backend
-- [ ] Проверка: вход с сайта в обычном браузере и из Telegram WebView; после входа `/tools/tracker` доступен, без входа — 401/redirect на `/login`
+- [ ] В BotFather привязать домен сайта (`/setdomain`) и указать `TELEGRAM_LOGIN_BOT_USERNAME` — username бота ещё не получен, Login Widget скрыт
+- [x] На `/login` добавить кнопку **«Войти через Telegram»** (Telegram Login Widget или OAuth `oauth.telegram.org`), без ввода пароля — виджет показывается только при заданном `bot_username`; внутри Telegram используется `initData`
+- [x] Backend endpoint (например `POST /api/auth/telegram/login/`): валидировать `hash` по алгоритму Login Widget (`secret = SHA256(bot_token)`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date`, отклонять повторное использование
+- [x] Find-or-create пользователя по `telegram_id`; хранить `telegram_id`, `username`, `first_name`, `last_name`, `photo_url` (опционально); не запрашивать телефон без необходимости
+- [x] Один Telegram-аккаунт = один пользователь; при конфликте — явная привязка к существующему аккаунту, без дублей
+- [x] Выдать HttpOnly session cookie (`Secure`, `SameSite=Lax`) + CSRF; logout и истечение сессии работают
+- [x] Ошибки: домен не привязан, устаревший `auth_date`, неверная подпись, пользователь заблокирован — понятные сообщения без утечки деталей
+- [x] Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`; секреты только на backend
+- [ ] Проверка: вход с сайта в обычном браузере и из Telegram WebView; после входа `/tools/tracker` доступен, без входа — 401/redirect на `/login` — локально проверены обычный браузер и симуляция `initData`, реальный WebView ждёт HTTPS
 
 **DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Весь сайт открывается как Telegram Mini App (публичные страницы + трекер), а на сайте работает вход через Telegram без пароля.
 
@@ -366,3 +366,14 @@ Projects/emil/
 - Локальная разработка переведена на SQLite (`python-backend/db.sqlite3`, gitignored), чтобы не зависеть от Neon. `.env` с Neon сохранён в `%TEMP%/opencode/python-backend.env.neon.bak`; миграция `tracker` в Neon пока не применена — `python manage.py migrate` к pooler падает `server closed the connection unexpectedly`, хотя прямой `psycopg2` работает. Для продакшна нужно повторить migrate с direct endpoint (без `-pooler`) или `CONN_MAX_AGE=0`.
 - Документация: README — локальный SQLite, JWT от Strapi, таблица эндпоинтов трекера; AI_CONTEXT — чеклист фазы 4.
 - Дальше: Telegram Mini App shell + Telegram Login Widget (`/api/auth/telegram/webapp/`, `/api/auth/telegram/login/`).
+
+### 2026-12-07 — OpenCode
+- Тема: фаза 4 — Telegram Mini App shell, вход через Telegram, session-auth.
+- Backend: Django app `telegram_auth` — `TelegramAccount`, HMAC-валидация `initData` (`secret = HMAC_SHA256(bot_token, "WebAppData")`) и Login Widget (`secret = SHA256(bot_token)`), TTL `TELEGRAM_AUTH_MAX_AGE`, replay-защита Login Widget через `django.core.cache`. Эндпоинты: `telegram/webapp/`, `telegram/login/`, `telegram/config/`, `csrf/`, `me/`, `logout/`.
+- Пользователи: find-or-create Django User `tg_<telegram_id>` + `TelegramAccount`; Strapi JWT остаётся приоритетным, если он есть. Сессия — HttpOnly cookie + CSRF для unsafe-запросов.
+- CORS: `CORS_ALLOW_ALL_ORIGINS=False`, explicit `CORS_ALLOWED_ORIGINS`/`SITE_ORIGIN`, `CORS_ALLOW_CREDENTIALS=True`, разрешён `X-Telegram-Init-Data`; `SESSION_COOKIE_SECURE` для продакшна.
+- Frontend: `TelegramProvider` + `TelegramScript` в корневом layout (`ready`, `expand`, тема, viewport/safe-area, BackButton, `telegram:ready`); auth-контекст: Strapi → Django session → `initData` auto-login; Login Widget в login dialog (показывается только при `bot_username`); `trackerApi` с `withCredentials` и CSRF.
+- Bot: `TELEGRAM_WEBAPP_URL` → `setChatMenuButton` и кнопка «📱 Открыть приложение»; добавляются только для публичного HTTP(S).
+- Проверено: `python manage.py test telegram_auth tracker` — 18 OK; `npx tsc --noEmit`; `node --check`; локально в браузере — auto-login по симулированному `initData` без reload, создание проекта/задачи, Start/Stop, восстановление таймера после reload, logout, обычный браузер без Telegram (страницы и login dialog без пустого виджета), CORS/credentials.
+- Ограничения: миграции `tracker`/`telegram_auth` в Neon не применены (`server closed the connection unexpectedly`); `TELEGRAM_LOGIN_BOT_USERNAME` и `TELEGRAM_WEBAPP_URL` пусты, BotFather `/setdomain` не выполнен — Login Widget скрыт, Menu Button не настраивается; реальный iOS/Android/WebView не проверен без публичного HTTPS.
+- Дальше: применить миграции к Neon (direct endpoint или monkeypatch `MigrationRecorder.has_table`), задать username/webapp URL, `/setdomain`, перезапустить бота; deep links и `openLink`; rate limit на auth.

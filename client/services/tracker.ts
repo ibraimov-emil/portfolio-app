@@ -1,5 +1,6 @@
 import axios from "axios";
 import { COOKIE_NAMES, getCookie } from "@/lib/cookies";
+import { ensureCsrfToken } from "@/services/csrf";
 import type {
     CreateProjectPayload,
     CreateTaskPayload,
@@ -14,16 +15,26 @@ const baseURL = `${(process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:
 
 export const trackerApi = axios.create({
     baseURL,
+    withCredentials: true,
     headers: {
         "Content-Type": "application/json",
     },
 });
 
-trackerApi.interceptors.request.use((config) => {
+trackerApi.interceptors.request.use(async (config) => {
     const token = getCookie(COOKIE_NAMES.AUTH_TOKEN);
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+
+    const method = (config.method ?? "get").toLowerCase();
+    if (!token && ["post", "put", "patch", "delete"].includes(method)) {
+        const csrfToken = await ensureCsrfToken();
+        if (csrfToken) {
+            config.headers["X-CSRFToken"] = csrfToken;
+        }
+    }
+
     return config;
 });
 

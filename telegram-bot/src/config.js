@@ -71,6 +71,7 @@ export const config = {
   strapiUrl: withoutTrailingSlash(process.env.STRAPI_URL || "http://localhost:1337"),
   strapiToken: required("STRAPI_API_TOKEN"),
   clientUrl: withoutTrailingSlash(process.env.CLIENT_URL || ""),
+  webAppUrl: withoutTrailingSlash(process.env.TELEGRAM_WEBAPP_URL?.trim() || ""),
   port: Number(process.env.PORT || 8080),
   botWebhookSecret: process.env.TELEGRAM_BOT_WEBHOOK_SECRET?.trim() || "",
   generateWebhookUrl: withoutTrailingSlash(

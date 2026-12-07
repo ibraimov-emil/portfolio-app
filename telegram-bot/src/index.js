@@ -68,6 +68,23 @@ async function main() {
 
   const server = startServer();
 
+  if (config.webAppUrl && isPublicHttpUrl(config.webAppUrl)) {
+    try {
+      await telegram.setChatMenuButton({
+        type: "web_app",
+        text: "Открыть приложение",
+        web_app: { url: config.webAppUrl },
+      });
+      console.log(`Telegram menu button configured: ${config.webAppUrl}`);
+    } catch (error) {
+      console.warn("Could not configure Telegram menu button:", error.message);
+    }
+  } else if (config.webAppUrl) {
+    console.warn(
+      "TELEGRAM_WEBAPP_URL is not a public HTTPS URL — Mini App buttons are disabled."
+    );
+  }
+
   const shutdown = (signal) => {
     console.log(`Received ${signal}, shutting down...`);
     polling = false;

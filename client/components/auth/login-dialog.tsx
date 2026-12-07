@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { loginSchema, type LoginFormValues } from "@/lib/validations/auth";
 import { useAuth } from "@/contexts/auth-context";
+import { TelegramLogin } from "@/components/auth/telegram-login";
 
 interface LoginDialogProps {
     open: boolean;
@@ -65,6 +66,8 @@ export function LoginDialog({ open, onOpenChange, onSwitchToRegister }: LoginDia
                         Enter your credentials to access your account
                     </DialogDescription>
                 </DialogHeader>
+
+                <TelegramLogin onSuccess={() => onOpenChange(false)} />
 
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">

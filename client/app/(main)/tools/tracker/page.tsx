@@ -171,7 +171,7 @@ function RunningCard({
 }
 
 export default function TrackerPage() {
-    const { setLoginOpen } = useAuth();
+    const { isAuthenticated, setLoginOpen } = useAuth();
     const { toast } = useToast();
     const queryClient = useQueryClient();
 
@@ -266,6 +266,12 @@ export default function TrackerPage() {
         const interval = window.setInterval(() => setNow(Date.now()), 1000);
         return () => window.clearInterval(interval);
     }, [activeEntry?.id, activeEntry?.is_running]);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            queryClient.invalidateQueries({ queryKey: ["tracker"] });
+        }
+    }, [isAuthenticated, queryClient]);
 
     const activeSeconds = activeEntry
         ? Math.max(0, Math.floor((now - new Date(activeEntry.started_at).getTime()) / 1000))

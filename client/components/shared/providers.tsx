@@ -4,6 +4,7 @@ import {ThemeProvider} from "@/components/shared/theme-provider";
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {Toaster} from "@/components/ui/toaster";
 import {AuthProvider} from "@/contexts/auth-context";
+import {TelegramProvider} from "@/components/telegram/telegram-provider";
 import {NextIntlClientProvider} from 'next-intl';
 import {getLocale, getMessages} from '@/lib/locale';
 import type {Locale} from '@/i18n/config';
@@ -50,10 +51,12 @@ export const Providers: React.FC<React.PropsWithChildren> = ({children}) => {
                 <ThemeProvider attribute="class" defaultTheme="light">
                     <ReduxProvider store={store}>
                         <QueryClientProvider client={queryClient}>
-                            <AuthProvider>
-                                {children}
-                                <Toaster />
-                            </AuthProvider>
+                            <TelegramProvider>
+                                <AuthProvider>
+                                    {children}
+                                    <Toaster />
+                                </AuthProvider>
+                            </TelegramProvider>
                         </QueryClientProvider>
                     </ReduxProvider>
                 </ThemeProvider>

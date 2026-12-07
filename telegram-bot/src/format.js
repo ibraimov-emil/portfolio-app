@@ -4,6 +4,9 @@ export const MAIN_REPLY_KEYBOARD = {
   keyboard: [
     [{ text: "✍️ Написать пост" }],
     [{ text: "🤖 Сгенерировать" }],
+    ...(config.webAppUrl && isPublicHttpUrl(config.webAppUrl)
+      ? [[{ text: "📱 Открыть приложение", web_app: { url: config.webAppUrl } }]]
+      : []),
     [{ text: "❌ Отменить" }],
   ],
   resize_keyboard: true,

@@ -7,6 +7,9 @@ export interface User {
     blocked: boolean;
     createdAt: string;
     updatedAt: string;
+    telegramId?: number | null;
+    photoUrl?: string;
+    source?: "strapi" | "telegram";
 }
 
 export interface AuthResponse {
@@ -32,6 +35,8 @@ export interface AuthContextType {
     isAuthenticated: boolean;
     login: (credentials: LoginCredentials) => Promise<void>;
     register: (credentials: RegisterCredentials) => Promise<void>;
+    loginWithTelegramWidget: (payload: Record<string, string>) => Promise<void>;
+    loginWithTelegramWebApp: () => Promise<void>;
     logout: () => Promise<void>;
     setLoginOpen: (value: boolean) => void;
 }

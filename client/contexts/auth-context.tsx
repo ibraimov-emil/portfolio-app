@@ -1,33 +1,116 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import type { AuthContextType, LoginCredentials, RegisterCredentials, User } from "@/types/auth";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type {
+    AuthContextType,
+    LoginCredentials,
+    RegisterCredentials,
+    User,
+} from "@/types/auth";
+import type { TelegramSessionUser } from "@/services/telegram-auth";
 import { authService } from "@/services/auth";
+import { telegramAuthService } from "@/services/telegram-auth";
+import { clearCsrfToken } from "@/services/csrf";
 import { useToast } from "@/hooks/use-toast";
+import { COOKIE_NAMES, deleteCookie, getCookie } from "@/lib/cookies";
+import { isTokenExpired } from "@/lib/jwt";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function mapTelegramUser(user: TelegramSessionUser): User {
+    return {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        provider: user.provider,
+        confirmed: true,
+        blocked: false,
+        createdAt: "",
+        updatedAt: "",
+        telegramId: user.telegram_id,
+        photoUrl: user.photo_url,
+        source: "telegram",
+    };
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [loginOpen, setLoginOpen] = useState(false);
+    const userRef = useRef<User | null>(null);
+    const telegramAuthPending = useRef(false);
     const { toast } = useToast();
 
-    // Initialize auth on mount
+    userRef.current = user;
+
     useEffect(() => {
+        let cancelled = false;
+
+        const authenticateWithTelegram = async (initData: string) => {
+            if (!initData || userRef.current || telegramAuthPending.current) {
+                return;
+            }
+
+            telegramAuthPending.current = true;
+            try {
+                const { user: telegramUser } =
+                    await telegramAuthService.loginWithWebApp(initData);
+                if (!cancelled) {
+                    setUser(mapTelegramUser(telegramUser));
+                }
+            } catch {
+                // The Mini App will simply show the regular sign-in card.
+            } finally {
+                telegramAuthPending.current = false;
+            }
+        };
+
         const initAuth = async () => {
             try {
-                // Try to get current user (cookie will be sent automatically)
-                const userData = await authService.me();
-                setUser(userData);
-            } catch (error) {
-                // No valid session - user not logged in
+                const token = getCookie(COOKIE_NAMES.AUTH_TOKEN);
+                if (token && !isTokenExpired(token)) {
+                    try {
+                        const userData = await authService.me();
+                        if (!cancelled) {
+                            setUser(userData);
+                        }
+                        return;
+                    } catch {
+                        // Fall through to the Django/Telegram session.
+                    }
+                }
+
+                try {
+                    const telegramUser = await telegramAuthService.getSession();
+                    if (!cancelled) {
+                        setUser(mapTelegramUser(telegramUser));
+                    }
+                    return;
+                } catch {
+                    // No Django session yet.
+                }
+
+                const initData = window.Telegram?.WebApp?.initData;
+                if (initData) {
+                    await authenticateWithTelegram(initData);
+                }
             } finally {
-                setIsLoading(false);
+                if (!cancelled) {
+                    setIsLoading(false);
+                }
             }
         };
 
         initAuth();
+
+        const handleTelegramReady = (event: Event) => {
+            const initData = (
+                event as CustomEvent<{ initData?: string }>
+            ).detail?.initData;
+            if (initData) {
+                void authenticateWithTelegram(initData);
+            }
+        };
 
         // Listen for unauthorized events (401 responses)
         const handleUnauthorized = () => {
@@ -49,12 +132,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             });
         };
 
-        window.addEventListener('auth:unauthorized', handleUnauthorized);
-        window.addEventListener('auth:token-expired', handleTokenExpired);
+        window.addEventListener("telegram:ready", handleTelegramReady);
+        window.addEventListener("auth:unauthorized", handleUnauthorized);
+        window.addEventListener("auth:token-expired", handleTokenExpired);
 
         return () => {
-            window.removeEventListener('auth:unauthorized', handleUnauthorized);
-            window.removeEventListener('auth:token-expired', handleTokenExpired);
+            cancelled = true;
+            window.removeEventListener("telegram:ready", handleTelegramReady);
+            window.removeEventListener("auth:unauthorized", handleUnauthorized);
+            window.removeEventListener("auth:token-expired", handleTokenExpired);
         };
     }, [toast]);
 
@@ -96,13 +182,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const loginWithTelegramWidget = async (payload: Record<string, string>) => {
+        try {
+            const { user: telegramUser } =
+                await telegramAuthService.loginWithWidget(payload);
+            setUser(mapTelegramUser(telegramUser));
+            toast({
+                title: "Success",
+                description: "Signed in with Telegram",
+            });
+        } catch (error: any) {
+            const message =
+                error.response?.data?.detail || "Could not sign in with Telegram";
+            toast({
+                title: "Error",
+                description: message,
+                variant: "destructive",
+            });
+            throw error;
+        }
+    };
+
+    const loginWithTelegramWebApp = async () => {
+        const initData = window.Telegram?.WebApp?.initData;
+        if (!initData) {
+            throw new Error("Open this page inside Telegram");
+        }
+
+        const { user: telegramUser } =
+            await telegramAuthService.loginWithWebApp(initData);
+        setUser(mapTelegramUser(telegramUser));
+    };
+
     const logout = async () => {
         try {
-            await authService.logout();
+            await Promise.allSettled([
+                authService.logout(),
+                telegramAuthService.logout(),
+            ]);
         } catch (error) {
             // Ignore logout errors
         } finally {
-            // Always clear user state
+            deleteCookie(COOKIE_NAMES.AUTH_TOKEN);
+            clearCsrfToken();
             setUser(null);
             toast({
                 title: "Logged out",
@@ -120,6 +242,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isAuthenticated: !!user,
                 login,
                 register,
+                loginWithTelegramWidget,
+                loginWithTelegramWebApp,
                 logout,
                 setLoginOpen
             }}

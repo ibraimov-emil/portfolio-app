@@ -138,7 +138,11 @@
 
 ## ⏱ Time tracker
 
-Приватный трекер доступен на `http://localhost:3000/tools/tracker` и требует входа через Strapi. Клиент отправляет `Authorization: Bearer <strapi-jwt>`, Django проверяет подпись общим `JWT_SECRET`.
+Приватный трекер доступен на `http://localhost:3000/tools/tracker` и требует входа. Поддерживаются три способа:
+
+- **Strapi JWT** (приоритетный): клиент отправляет `Authorization: Bearer <strapi-jwt>`, Django проверяет подпись общим `JWT_SECRET`.
+- **Django-сессия** (после входа через Telegram): HttpOnly cookie + CSRF для unsafe-запросов.
+- **Telegram Mini App**: приложение само валидирует `Telegram.WebApp.initData` и создаёт сессию.
 
 API (`python-backend/tracker`), база `/api/tracker/`:
 
@@ -154,6 +158,27 @@ API (`python-backend/tracker`), база `/api/tracker/`:
 | `GET` | `time-entries/summary/` | суммы за сегодня/всё время, по проектам и за 7 дней |
 
 Правило «один активный таймер на пользователя» гарантируется partial unique constraint в БД. Локальные тесты: `python manage.py test tracker`.
+
+### Вход через Telegram и Mini App
+
+Django-приложение `python-backend/telegram_auth`:
+
+| Метод | Эндпоинт | Назначение |
+| --- | --- | --- |
+| `POST` | `/api/auth/telegram/webapp/` | вход по `initData` из Telegram Mini App (заголовок `X-Telegram-Init-Data`) |
+| `POST` | `/api/auth/telegram/login/` | вход по данным Telegram Login Widget |
+| `GET` | `/api/auth/csrf/` | CSRF-токен для session-auth |
+| `GET` | `/api/auth/me/` | текущий пользователь (Strapi JWT или Telegram-сессия) |
+| `POST` | `/api/auth/logout/` | выход, очистка сессии |
+
+- `initData` проверяется по HMAC-подписи с `TELEGRAM_BOT_TOKEN` и TTL `TELEGRAM_AUTH_MAX_AGE`; Login Widget — по отдельному алгоритму с защитой от replay. `initDataUnsafe` не используется.
+- Telegram-пользователи создаются как Django User `tg_<telegram_id>` и связаны с `TelegramAccount`; один Telegram-аккаунт = один пользователь.
+- Сессия — HttpOnly cookie (`SESSION_COOKIE_SECURE` в проде) + CSRF (`X-CSRFToken`). CORS явный: `SITE_ORIGIN` / `CORS_ALLOWED_ORIGINS`, `CORS_ALLOW_CREDENTIALS=True`, разрешён заголовок `X-Telegram-Init-Data`.
+- Mini App shell (`client/components/telegram/`) вызывается только при наличии `window.Telegram.WebApp.initData`: `ready()`, `expand()`, тема, viewport/safe-area, BackButton. В обычном браузере ничего не меняется.
+- Login Widget показывается только если backend отдаёт `TELEGRAM_LOGIN_BOT_USERNAME`; внутри Telegram используется `initData`.
+- Для реального Mini App и Login Widget нужен публичный HTTPS (`TELEGRAM_WEBAPP_URL`), домен привязывается в BotFather `/setdomain`. На `localhost` Telegram-вход не сработает — для локальной проверки можно подменить `window.Telegram.WebApp.initData`.
+
+Переменные окружения backend: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_AUTH_MAX_AGE`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `SITE_ORIGIN`, `CORS_ALLOWED_ORIGINS`, `SESSION_COOKIE_SECURE`. Тесты: `python manage.py test telegram_auth tracker`.
 
 ---
 

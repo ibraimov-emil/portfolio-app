@@ -72,6 +72,10 @@ export const telegram = {
     });
   },
 
+  setChatMenuButton(menuButton) {
+    return call("setChatMenuButton", { menu_button: menuButton });
+  },
+
   deleteWebhook(dropPendingUpdates = false) {
     return call("deleteWebhook", {
       drop_pending_updates: dropPendingUpdates,
