@@ -2,7 +2,7 @@
 FROM node:22-alpine AS builder
 
 # Install build tools required for native modules (sharp, better-sqlite3)
-RUN apk update && apk add --no-cache build-base gcc autoconf automake zlib-dev libpng-dev vips-dev bash
+RUN apk update && apk add --no-cache build-base gcc autoconf automake zlib-dev libpng-dev vips-dev bash python3 linux-headers
 
 ENV NODE_ENV=production
 

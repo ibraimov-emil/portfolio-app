@@ -204,6 +204,8 @@ Django-приложение `python-backend/telegram_auth`:
    DATABASE_URL=postgres://default:PASSWORD@NEON_HOST:5432/verceldb?sslmode=require
    DATABASE_SSL=true
    DATABASE_SSL_REJECT_UNAUTHORIZED=false
+   # Public site URL(s) allowed by Strapi CORS (comma-separated)
+   CLIENT_URL=https://cv-emil.vercel.app
    APP_KEYS=key1,key2,key3,key4
    API_TOKEN_SALT=generated_salt
    ADMIN_JWT_SECRET=generated_secret
