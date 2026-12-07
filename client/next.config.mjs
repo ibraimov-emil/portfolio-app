@@ -1,12 +1,6 @@
 // NOTE: Next.js loads next.config.mjs before next.config.ts, so this file is
 // the active config. Keep next.config.ts in sync when changing settings.
 /** @type {import('next').NextConfig} */
-const pythonApiUrl = (
-  process.env.PYTHON_API_URL ??
-  process.env.NEXT_PUBLIC_PYTHON_API_URL ??
-  "http://localhost:8000"
-).replace(/\/$/, "");
-
 const nextConfig = {
   reactStrictMode: false,
   async redirects() {
@@ -15,16 +9,6 @@ const nextConfig = {
         source: "/resume",
         destination: "/cv",
         permanent: true,
-      },
-    ];
-  },
-  async rewrites() {
-    return [
-      {
-        // Same-origin proxy to Django so Telegram auth session cookies are
-        // first-party and survive Safari/Chrome/Telegram WebView restrictions.
-        source: "/python-api/:path*",
-        destination: `${pythonApiUrl}/:path*`,
       },
     ];
   },
