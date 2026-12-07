@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import time
 import urllib.request
 from urllib.parse import parse_qsl
@@ -11,6 +12,8 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
 from .models import TelegramAccount
+
+logger = logging.getLogger(__name__)
 
 
 class TelegramAuthError(Exception):
@@ -26,6 +29,16 @@ def _bot_token() -> str:
 
 def _max_age() -> int:
     return int(getattr(settings, "TELEGRAM_AUTH_MAX_AGE", 600))
+
+
+def _webapp_max_age() -> int:
+    """Mini App initData is not regenerated while the webview stays open.
+
+    Telegram only injects it on launch, so a short window (the Login Widget
+    default) makes long-lived Mini App sessions fail with 400. Telegram
+    recommends treating initData as valid for up to a day.
+    """
+    return int(getattr(settings, "TELEGRAM_WEBAPP_AUTH_MAX_AGE", 86400))
 
 
 def webhook_secret() -> str:
@@ -65,7 +78,7 @@ def send_telegram_message(chat_id, text: str, reply_markup: dict | None = None) 
     _telegram_api("sendMessage", payload)
 
 
-def _check_auth_date(value) -> int:
+def _check_auth_date(value, max_age: int | None = None) -> int:
     try:
         auth_date = int(value)
     except (TypeError, ValueError):
@@ -75,8 +88,9 @@ def _check_auth_date(value) -> int:
     if auth_date <= 0:
         raise TelegramAuthError("Invalid auth_date")
 
+    limit = _max_age() if max_age is None else max_age
     age = now - auth_date
-    if age > _max_age():
+    if age > limit:
         raise TelegramAuthError("Telegram login has expired")
     if age < -60:
         raise TelegramAuthError("Invalid auth_date")
@@ -84,13 +98,32 @@ def _check_auth_date(value) -> int:
     return auth_date
 
 
-def _data_check_string(fields: dict) -> str:
-    return "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
-
-
 def _mark_used(key: str, ttl: int) -> None:
     if not cache.add(key, "1", ttl):
         raise TelegramAuthError("Telegram login data was already used")
+
+
+def _data_check_string(fields: dict, *, include_signature: bool = True) -> str:
+    keys = [
+        key
+        for key in fields
+        if key != "hash" and (include_signature or key != "signature")
+    ]
+    return "\n".join(f"{key}={fields[key]}" for key in sorted(keys))
+
+
+def _init_data_hash(fields: dict, *, include_signature: bool = True) -> str:
+    secret = hmac.new(
+        _bot_token().encode("utf-8"),
+        b"WebAppData",
+        hashlib.sha256,
+    ).digest()
+    check_string = _data_check_string(
+        fields, include_signature=include_signature
+    )
+    return hmac.new(
+        secret, check_string.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
 
 
 def validate_init_data(init_data: str) -> dict:
@@ -102,21 +135,25 @@ def validate_init_data(init_data: str) -> dict:
     if not received_hash:
         raise TelegramAuthError("Missing Telegram init data hash")
 
-    secret = hmac.new(
-        _bot_token().encode("utf-8"),
-        b"WebAppData",
-        hashlib.sha256,
-    ).digest()
-    expected_hash = hmac.new(
-        secret,
-        _data_check_string(pairs).encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
-
-    if not hmac.compare_digest(expected_hash, received_hash):
+    # Some Telegram clients add the `signature` field and compute `hash`
+    # without it. Accept both variants: either way the HMAC still has to be
+    # produced with the bot token, so this does not weaken the check.
+    if hmac.compare_digest(
+        _init_data_hash(pairs), received_hash
+    ) or hmac.compare_digest(
+        _init_data_hash(pairs, include_signature=False), received_hash
+    ):
+        pairs.pop("signature", None)
+    else:
+        logger.warning(
+            "Rejected Telegram init data: signature mismatch (fields=%s, "
+            "auth_date=%s)",
+            sorted(pairs),
+            pairs.get("auth_date"),
+        )
         raise TelegramAuthError("Invalid Telegram init data signature")
 
-    _check_auth_date(pairs.get("auth_date"))
+    _check_auth_date(pairs.get("auth_date"), _webapp_max_age())
 
     raw_user = pairs.get("user")
     if not raw_user:

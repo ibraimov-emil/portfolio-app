@@ -21,6 +21,23 @@ function sleep(ms: number) {
     return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function describeWebAppError(error: any): string {
+    const detail = error?.response?.data?.detail;
+    if (typeof detail === "string" && detail) {
+        if (/expired/i.test(detail)) {
+            return "Данные Telegram устарели. Закройте и заново откройте Mini App.";
+        }
+        if (/signature/i.test(detail)) {
+            return "Не удалось проверить данные Telegram. Закройте и откройте Mini App заново.";
+        }
+        if (/token is not configured/i.test(detail)) {
+            return "Вход через Telegram временно недоступен.";
+        }
+        return detail;
+    }
+    return error?.message ?? "Не удалось войти через Telegram.";
+}
+
 export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
     const { isTelegram } = useTelegram();
     const { loginWithTelegramWebApp, refreshTelegramSession } = useAuth();
@@ -48,7 +65,7 @@ export function TelegramLogin({ onSuccess }: TelegramLoginProps) {
             await loginWithTelegramWebApp();
             successRef.current?.();
         } catch (authError: any) {
-            setError(authError?.message ?? "Telegram sign-in failed");
+            setError(describeWebAppError(authError));
         } finally {
             setIsLoading(false);
         }

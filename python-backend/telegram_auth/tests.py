@@ -19,13 +19,26 @@ BOT_TOKEN = "123456:test-token"
 BOT_USERNAME = "test_blog_bot"
 
 
-def sign_init_data(user: dict, auth_date: int | None = None, query_id: str = "query-1") -> str:
+def sign_init_data(
+    user: dict,
+    auth_date: int | None = None,
+    query_id: str = "query-1",
+    extra: dict | None = None,
+    hash_includes_signature: bool = True,
+) -> str:
     fields = {
         "auth_date": str(auth_date or int(time.time())),
         "query_id": query_id,
         "user": json.dumps(user, separators=(",", ":")),
     }
-    check_string = "\n".join(f"{key}={fields[key]}" for key in sorted(fields))
+    if extra:
+        fields.update(extra)
+    signed = {
+        key: value
+        for key, value in fields.items()
+        if hash_includes_signature or key != "signature"
+    }
+    check_string = "\n".join(f"{key}={signed[key]}" for key in sorted(signed))
     secret = hmac.new(BOT_TOKEN.encode(), b"WebAppData", hashlib.sha256).digest()
     fields["hash"] = hmac.new(
         secret, check_string.encode(), hashlib.sha256
@@ -111,7 +124,7 @@ class TelegramAuthTests(APITestCase):
         self.assertEqual(TelegramAccount.objects.count(), 0)
 
     def test_webapp_rejects_expired_auth_date(self):
-        init_data = sign_init_data(self.user, auth_date=int(time.time()) - 3600)
+        init_data = sign_init_data(self.user, auth_date=int(time.time()) - 90000)
 
         response = self.client.post(
             "/api/auth/telegram/webapp/",
@@ -120,6 +133,54 @@ class TelegramAuthTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("expired", response.data["detail"].lower())
+
+    def test_webapp_accepts_long_lived_init_data(self):
+        init_data = sign_init_data(self.user, auth_date=int(time.time()) - 3600)
+
+        response = self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=init_data,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["telegram_id"], self.user["id"])
+
+    def test_webapp_accepts_signature_field_in_hash(self):
+        init_data = sign_init_data(
+            self.user,
+            extra={
+                "signature": "c2lnbmF0dXJl",
+                "chat_type": "private",
+                "chat_instance": "123456789",
+            },
+        )
+
+        response = self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=init_data,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["telegram_id"], self.user["id"])
+
+    def test_webapp_accepts_signature_field_outside_hash(self):
+        init_data = sign_init_data(
+            self.user,
+            extra={
+                "signature": "c2lnbmF0dXJl",
+                "chat_type": "private",
+                "chat_instance": "123456789",
+            },
+            hash_includes_signature=False,
+        )
+
+        response = self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=init_data,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["telegram_id"], self.user["id"])
 
     def test_login_widget_auth_and_replay_protection(self):
         payload = sign_login_widget(
