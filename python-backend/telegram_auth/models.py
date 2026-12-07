@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class TelegramAccount(models.Model):
@@ -22,3 +25,35 @@ class TelegramAccount(models.Model):
 
     def __str__(self):
         return f"@{self.username}" if self.username else str(self.telegram_id)
+
+
+class TelegramLoginRequest(models.Model):
+    """One-time hand-off between the website and the Telegram bot.
+
+    The website creates a request, the user confirms it inside Telegram, and
+    the website polls this record to receive a Django session. No bot token or
+    Telegram API call is ever exposed to the browser.
+    """
+
+    token = models.CharField(max_length=64, unique=True)
+    telegram_id = models.BigIntegerField(null=True, blank=True)
+    payload = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["created_at"])]
+
+    def __str__(self):
+        return self.token
+
+    @property
+    def expires_at(self):
+        max_age = getattr(settings, "TELEGRAM_LOGIN_LINK_MAX_AGE", 600)
+        return self.created_at + timedelta(seconds=int(max_age))
+
+    @property
+    def is_expired(self) -> bool:
+        return timezone.now() >= self.expires_at

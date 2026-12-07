@@ -65,8 +65,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
         };
 
+        const consumeTelegramLoginLink = async (): Promise<boolean> => {
+            const url = new URL(window.location.href);
+            const loginToken = url.searchParams.get("telegram_login");
+            if (!loginToken) {
+                return false;
+            }
+
+            url.searchParams.delete("telegram_login");
+            window.history.replaceState(
+                window.history.state,
+                "",
+                `${url.pathname}${url.search}${url.hash}`,
+            );
+
+            try {
+                const result =
+                    await telegramAuthService.checkLinkLogin(loginToken);
+                if (result.status === "ok" && result.user && !cancelled) {
+                    setUser(mapTelegramUser(result.user));
+                    toast({
+                        title: "Success",
+                        description: "Signed in with Telegram",
+                    });
+                    return true;
+                }
+            } catch {
+                // The link may already be used or expired. Fall back to the
+                // regular session checks below.
+            }
+
+            return false;
+        };
+
         const initAuth = async () => {
             try {
+                if (await consumeTelegramLoginLink()) {
+                    return;
+                }
+
                 const token = getCookie(COOKIE_NAMES.AUTH_TOKEN);
                 if (token && !isTokenExpired(token)) {
                     try {
@@ -214,6 +251,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(mapTelegramUser(telegramUser));
     };
 
+    const refreshTelegramSession = async () => {
+        const telegramUser = await telegramAuthService.getSession();
+        setUser(mapTelegramUser(telegramUser));
+    };
+
     const logout = async () => {
         try {
             await Promise.allSettled([
@@ -244,6 +286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 register,
                 loginWithTelegramWidget,
                 loginWithTelegramWebApp,
+                refreshTelegramSession,
                 logout,
                 setLoginOpen
             }}

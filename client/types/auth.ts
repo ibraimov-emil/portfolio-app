@@ -37,6 +37,7 @@ export interface AuthContextType {
     register: (credentials: RegisterCredentials) => Promise<void>;
     loginWithTelegramWidget: (payload: Record<string, string>) => Promise<void>;
     loginWithTelegramWebApp: () => Promise<void>;
+    refreshTelegramSession: () => Promise<void>;
     logout: () => Promise<void>;
     setLoginOpen: (value: boolean) => void;
 }

@@ -166,19 +166,25 @@ Django-приложение `python-backend/telegram_auth`:
 | Метод | Эндпоинт | Назначение |
 | --- | --- | --- |
 | `POST` | `/api/auth/telegram/webapp/` | вход по `initData` из Telegram Mini App (заголовок `X-Telegram-Init-Data`) |
-| `POST` | `/api/auth/telegram/login/` | вход по данным Telegram Login Widget |
+| `POST` | `/api/auth/telegram/link/` | создать одноразовую ссылку входа через бота (`tg://resolve?...`) |
+| `GET` | `/api/auth/telegram/link/<token>/` | дождаться подтверждения в боте и получить Django-сессию |
+| `POST` | `/api/auth/telegram/webhook/` | webhook бота: подтверждает вход по `/start login_<token>` |
+| `POST` | `/api/auth/telegram/login/` | устаревший вход по данным Login Widget (оставлен для совместимости) |
 | `GET` | `/api/auth/csrf/` | CSRF-токен для session-auth |
 | `GET` | `/api/auth/me/` | текущий пользователь (Strapi JWT или Telegram-сессия) |
 | `POST` | `/api/auth/logout/` | выход, очистка сессии |
 
-- `initData` проверяется по HMAC-подписи с `TELEGRAM_BOT_TOKEN` и TTL `TELEGRAM_AUTH_MAX_AGE`; Login Widget — по отдельному алгоритму с защитой от replay. `initDataUnsafe` не используется.
+- `initData` проверяется по HMAC-подписи с `TELEGRAM_BOT_TOKEN` и TTL `TELEGRAM_AUTH_MAX_AGE`. `initDataUnsafe` не используется.
+- Вход на обычном сайте идёт через бота: сайт создаёт одноразовый токен, открывает `tg://resolve?domain=cv_emil_bot&start=login_<token>`, а после `/start` в боте подтверждает вход. Это не зависит от `telegram.org`/`oauth.telegram.org` (в некоторых сетях они недоступны) и работает в том числе внутри Telegram. Ссылка живёт `TELEGRAM_LOGIN_LINK_MAX_AGE` секунд, одноразовая; повторный poll возвращает `409`, истёкшая — `410`.
+- Новый Telegram Login 2.0 (OIDC/попап, Client ID и Client Secret из BotFather) требует, чтобы браузер открыл `oauth.telegram.org/auth`. Если этот домен недоступен (как в текущей сети), используется вход через бота выше; Client Secret в клиент не попадает и для этого сценария не нужен.
+- Webhook бота проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`. Секрет берётся из `TELEGRAM_WEBHOOK_SECRET`, а если он не задан — детерминированно из `TELEGRAM_BOT_TOKEN`. Регистрация: `python manage.py set_telegram_webhook --url https://<backend>/api/auth/telegram/webhook/`.
 - Telegram-пользователи создаются как Django User `tg_<telegram_id>` и связаны с `TelegramAccount`; один Telegram-аккаунт = один пользователь.
 - Сессия — HttpOnly cookie (`SESSION_COOKIE_SECURE` в проде) + CSRF (`X-CSRFToken`). В браузере запросы к Django идут через same-origin прокси Next.js `/python-api/*` (см. `client/app/python-api/[...path]/route.ts`), поэтому cookie первого лица и не блокируются в Telegram WebView/Safari. CORS остаётся явным: `SITE_ORIGIN` / `CORS_ALLOWED_ORIGINS`, `CORS_ALLOW_CREDENTIALS=True`, разрешён заголовок `X-Telegram-Init-Data`.
-- Mini App shell (`client/components/telegram/`) вызывается только при наличии `window.Telegram.WebApp.initData`: `ready()`, `expand()`, тема, viewport/safe-area, BackButton. В обычном браузере ничего не меняется.
-- Login Widget показывается, если backend отдаёт `TELEGRAM_LOGIN_BOT_USERNAME` (по умолчанию `cv_emil_bot`); внутри Telegram используется `initData`.
-- Для реального Mini App и Login Widget нужен публичный HTTPS (`TELEGRAM_WEBAPP_URL`), домен привязывается в BotFather `/setdomain`. Кнопка меню бота должна открывать сайт как `web_app` — это настраивается командой `python manage.py set_telegram_menu_button` (или вручную в BotFather: Bot Settings → Menu Button). На `localhost` Telegram-вход не сработает — для локальной проверки можно подменить `window.Telegram.WebApp.initData`.
+- Mini App shell (`client/components/telegram/`) вызывается только при наличии `window.Telegram.WebApp.initData`: `ready()`, `expand()`, тема, viewport/safe-area, BackButton. В обычном браузере ничего не меняется. `telegram-web-app.js` отдаётся с нашего домена (`client/public/telegram/telegram-web-app.js`), чтобы не зависеть от доступности `telegram.org`.
+- Кнопка «Войти через Telegram» на сайте показывается всегда; после подтверждения в боте страница автоматически подхватывает сессию. Если бот вернул кнопку «Открыть сайт» со ссылкой `?telegram_login=<token>`, вход завершится и в новой вкладке.
+- Для Mini App нужен публичный HTTPS (`TELEGRAM_WEBAPP_URL`) и кнопка меню бота типа `web_app` — `python manage.py set_telegram_menu_button` (или вручную: Bot Settings → Menu Button). На `localhost` Telegram-вход не сработает — для локальной проверки можно подменить `window.Telegram.WebApp.initData`.
 
-Переменные окружения backend: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_AUTH_MAX_AGE`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `SITE_ORIGIN`, `CORS_ALLOWED_ORIGINS`, `SESSION_COOKIE_SECURE`. Тесты: `python manage.py test telegram_auth tracker`.
+Переменные окружения backend: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_AUTH_MAX_AGE`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_LOGIN_LINK_MAX_AGE`, `TELEGRAM_WEBHOOK_SECRET` (опционально), `TELEGRAM_WEBHOOK_URL` (для команды), `SITE_ORIGIN`, `CORS_ALLOWED_ORIGINS`, `SESSION_COOKIE_SECURE`. Тесты: `python manage.py test telegram_auth tracker`.
 
 ---
 

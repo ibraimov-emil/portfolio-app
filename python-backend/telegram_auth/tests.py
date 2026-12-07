@@ -2,15 +2,18 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import timedelta
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import TelegramAccount
+from .models import TelegramAccount, TelegramLoginRequest
 
 BOT_TOKEN = "123456:test-token"
 BOT_USERNAME = "test_blog_bot"
@@ -181,3 +184,119 @@ class TelegramAuthTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(get_user_model().objects.count(), 0)
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN=BOT_TOKEN,
+    TELEGRAM_LOGIN_BOT_USERNAME=BOT_USERNAME,
+    TELEGRAM_WEBHOOK_SECRET="test-webhook-secret",
+    TELEGRAM_LOGIN_LINK_MAX_AGE=600,
+    TELEGRAM_WEBAPP_URL="https://example.com",
+)
+class TelegramLinkLoginTests(APITestCase):
+    def setUp(self):
+        self.user = {
+            "id": 555000222,
+            "first_name": "Link",
+            "last_name": "Login",
+            "username": "link_login",
+            "language_code": "ru",
+        }
+
+    def _start(self):
+        response = self.client.post("/api/auth/telegram/link/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return response.data
+
+    def _confirm(self, token, secret="test-webhook-secret"):
+        update = {
+            "message": {
+                "chat": {"id": 777000222, "type": "private"},
+                "from": self.user,
+                "text": f"/start login_{token}",
+            }
+        }
+        with patch("telegram_auth.views.send_telegram_message") as send:
+            response = self.client.post(
+                "/api/auth/telegram/webhook/",
+                update,
+                format="json",
+                HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN=secret,
+            )
+        return response, send
+
+    def test_start_returns_deep_link(self):
+        data = self._start()
+
+        self.assertTrue(data["token"])
+        self.assertIn(f"domain={BOT_USERNAME}", data["deep_link"])
+        self.assertIn(f"start=login_{data['token']}", data["deep_link"])
+        self.assertIn(f"https://t.me/{BOT_USERNAME}", data["web_link"])
+
+    def test_poll_stays_pending_until_confirmation(self):
+        data = self._start()
+
+        response = self.client.get(
+            f"/api/auth/telegram/link/{data['token']}/"
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["status"], "pending")
+        self.assertEqual(get_user_model().objects.count(), 0)
+
+    def test_webhook_confirms_and_poll_creates_session(self):
+        data = self._start()
+        webhook, send = self._confirm(data["token"])
+
+        self.assertEqual(webhook.status_code, status.HTTP_200_OK)
+        self.assertTrue(webhook.data["ok"])
+        send.assert_called_once()
+
+        poll = self.client.get(
+            f"/api/auth/telegram/link/{data['token']}/"
+        )
+        self.assertEqual(poll.status_code, status.HTTP_200_OK)
+        self.assertEqual(poll.data["status"], "ok")
+        self.assertEqual(poll.data["user"]["telegram_id"], self.user["id"])
+
+        me = self.client.get("/api/auth/me/")
+        self.assertEqual(me.status_code, status.HTTP_200_OK)
+        self.assertEqual(me.data["user"]["telegram_id"], self.user["id"])
+
+        replay = self.client.get(
+            f"/api/auth/telegram/link/{data['token']}/"
+        )
+        self.assertEqual(replay.status_code, status.HTTP_409_CONFLICT)
+
+    def test_webhook_rejects_bad_secret(self):
+        data = self._start()
+        webhook, send = self._confirm(data["token"], secret="wrong-secret")
+
+        self.assertEqual(webhook.status_code, status.HTTP_403_FORBIDDEN)
+        send.assert_not_called()
+        self.assertFalse(
+            TelegramLoginRequest.objects.filter(
+                token=data["token"], confirmed_at__isnull=False
+            ).exists()
+        )
+
+    def test_expired_link_is_rejected(self):
+        data = self._start()
+        TelegramLoginRequest.objects.filter(token=data["token"]).update(
+            created_at=timezone.now() - timedelta(seconds=601)
+        )
+
+        poll = self.client.get(
+            f"/api/auth/telegram/link/{data['token']}/"
+        )
+        webhook, send = self._confirm(data["token"])
+
+        self.assertEqual(poll.status_code, status.HTTP_410_GONE)
+        self.assertEqual(poll.data["status"], "expired")
+        self.assertEqual(webhook.status_code, status.HTTP_200_OK)
+        send.assert_called_once()
+
+    def test_unknown_link_returns_not_found(self):
+        poll = self.client.get("/api/auth/telegram/link/does-not-exist/")
+
+        self.assertEqual(poll.status_code, status.HTTP_404_NOT_FOUND)

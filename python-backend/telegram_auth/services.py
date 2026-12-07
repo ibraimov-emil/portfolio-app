@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import json
 import time
+import urllib.request
 from urllib.parse import parse_qsl
 
 from django.conf import settings
@@ -25,6 +26,43 @@ def _bot_token() -> str:
 
 def _max_age() -> int:
     return int(getattr(settings, "TELEGRAM_AUTH_MAX_AGE", 600))
+
+
+def webhook_secret() -> str:
+    """Secret Telegram must send with every webhook request.
+
+    A dedicated env var is used when present. Otherwise the value is derived
+    from the bot token, so no extra production setting is required.
+    """
+    configured = getattr(settings, "TELEGRAM_WEBHOOK_SECRET", "") or ""
+    if configured:
+        return configured
+    return hashlib.sha256(_bot_token().encode("utf-8")).hexdigest()
+
+
+def _telegram_api(method: str, payload: dict) -> dict:
+    token = getattr(settings, "TELEGRAM_BOT_TOKEN", "") or ""
+    if not token:
+        return {"ok": False, "description": "Telegram bot token is not configured"}
+
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/{method}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except Exception as error:  # Network errors must not fail the webhook.
+        return {"ok": False, "description": str(error)}
+
+
+def send_telegram_message(chat_id, text: str, reply_markup: dict | None = None) -> None:
+    payload = {"chat_id": chat_id, "text": text}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    _telegram_api("sendMessage", payload)
 
 
 def _check_auth_date(value) -> int:

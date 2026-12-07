@@ -23,6 +23,19 @@ export interface TelegramConfig {
     webapp_url: string;
 }
 
+export interface TelegramLinkStart {
+    token: string;
+    deep_link: string;
+    web_link: string;
+    expires_in: number;
+}
+
+export interface TelegramLinkStatus {
+    status: "pending" | "ok";
+    user?: TelegramSessionUser;
+    created?: boolean;
+}
+
 const baseURL = `${getPythonApiBase()}/api/auth/`;
 
 const telegramApi = axios.create({
@@ -59,6 +72,22 @@ export const telegramAuthService = {
         const { data } = await telegramApi.post<TelegramAuthResult>(
             "telegram/login/",
             payload,
+        );
+        return data;
+    },
+
+    startLinkLogin: async (): Promise<TelegramLinkStart> => {
+        const { data } = await telegramApi.post<TelegramLinkStart>(
+            "telegram/link/",
+        );
+        return data;
+    },
+
+    checkLinkLogin: async (
+        token: string,
+    ): Promise<TelegramLinkStatus> => {
+        const { data } = await telegramApi.get<TelegramLinkStatus>(
+            `telegram/link/${encodeURIComponent(token)}/`,
         );
         return data;
     },

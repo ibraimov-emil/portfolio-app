@@ -150,7 +150,7 @@ export function TelegramProvider({ children }: { children: React.ReactNode }) {
             }
 
             attempts += 1;
-            if (attempts < 40) {
+            if (attempts < 100) {
                 window.setTimeout(findWebApp, 100);
             }
         };
