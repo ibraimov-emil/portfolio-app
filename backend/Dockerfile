@@ -1,16 +1,16 @@
 ##### BUILDER STAGE #####
 FROM node:22-alpine AS builder
 
-# Install build tools required for native modules (sharp, better-sqlite3)
-RUN apk update && apk add --no-cache build-base gcc autoconf automake zlib-dev libpng-dev vips-dev bash python3 linux-headers
-
+# Runtime dependencies are prebuilt for Alpine (sharp/rollup musl binaries),
+# so no compiler toolchain is needed during install.
 ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Install dependencies first (layer cache)
+# Install dependencies first (layer cache).
+# --ignore-scripts skips native rebuilds (better-sqlite3 is only a dev dependency).
 COPY package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm ci --legacy-peer-deps --ignore-scripts --no-audit --no-fund
 
 # Copy source
 COPY . .
@@ -21,7 +21,7 @@ RUN npm run build
 ##### PRODUCTION STAGE #####
 FROM node:22-alpine AS production
 
-RUN apk add --no-cache vips curl
+RUN apk add --no-cache curl
 
 ENV NODE_ENV=production
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
