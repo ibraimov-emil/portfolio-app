@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "obsidian": {
+      "type": "http",
+      "url": "http://127.0.0.1:27123/mcp/",
+      "headers": {
+        "Authorization": "Bearer 289c04ff6ec6d148428bc135b08c8c8e5595352f719bf8b8cd8a9ede9c4ca601"
+      }
+    }
+  }
+}
