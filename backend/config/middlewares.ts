@@ -1,7 +1,16 @@
-const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
+const productionOrigins = ['https://cv-emil.vercel.app'];
+
+const configuredOrigins = (process.env.CLIENT_URL || '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/$/, ''))
   .filter(Boolean);
+
+const clientOrigins = Array.from(
+  new Set([
+    ...configuredOrigins,
+    ...(process.env.NODE_ENV === 'production' ? productionOrigins : ['http://localhost:3000']),
+  ])
+);
 
 export default [
   'strapi::logger',
