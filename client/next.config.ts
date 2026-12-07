@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+// NOTE: next.config.mjs takes precedence over this file in Next.js. Keep both
+// in sync when changing settings, or delete the .mjs file and update Dockerfile.
 const pythonApiUrl = (
   process.env.PYTHON_API_URL ??
   process.env.NEXT_PUBLIC_PYTHON_API_URL ??
