@@ -89,7 +89,12 @@ async function proxy(
     const cookieHeaders = upstream.headers as Headers & {
         getSetCookie?: () => string[];
     };
-    const setCookies = cookieHeaders.getSetCookie?.() ?? [];
+    const setCookies =
+        cookieHeaders.getSetCookie?.() ??
+        (() => {
+            const single = upstream.headers.get("set-cookie");
+            return single ? [single] : [];
+        })();
 
     for (const cookie of setCookies) {
         responseHeaders.append("set-cookie", cookie);
