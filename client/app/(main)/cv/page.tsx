@@ -1,15 +1,10 @@
-import React, { Suspense } from 'react'
+import React from 'react'
 import { Container } from "@/components/shared/container";
 import { Title } from "@/components/shared/title";
-import Filter from "@/components/shared/filter/filter";
-import PracticeGroupList from "@/components/shared/practice-group-list";
-import { getSkills } from "@/services/skill";
 import { Metadata } from "next";
-import ShareResumeButtonWrapper from "@/components/shared/share-resume-button-wrapper";
-import SelectedSkillsSummary from "@/components/shared/selected-skills-summary";
-import ErrorHandler from "@/components/shared/ErrorHandler";
-import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
-import Link from "next/link";
+import { getServerLocale } from "@/lib/server-locale";
+import { getCvContent } from "@/data/cv";
+import { Github, Mail, MapPin, Phone, Send } from "lucide-react";
 
 export const metadata: Metadata = {
     title: "Resume | Emil Ibraimov",
@@ -18,120 +13,174 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
-async function SelectedSkillsSummaryServer() {
-    try {
-        const skills = await getSkills()
-        return <SelectedSkillsSummary skills={skills} />
-    } catch (error) {
-        return <ErrorHandler error={error?.toString()} />
-    }
-}
-
-function splitBullets(value: string) {
-    return value.split('|').map((item) => item.trim()).filter(Boolean)
-}
+const contactLinkClass =
+    "inline-flex items-center gap-1.5 underline underline-offset-4 decoration-muted-foreground/40 hover:text-foreground hover:decoration-foreground";
 
 export default async function ResumePage() {
-    const messages = await getServerTranslations();
-    const t = createServerTranslator(messages);
-
-    const experiences = [
-        {
-            role: t('cv.exp1Role'),
-            period: t('cv.exp1Period'),
-            company: t('cv.exp1Company'),
-            bullets: splitBullets(t('cv.exp1Bullets')),
-        },
-        {
-            role: t('cv.exp2Role'),
-            period: t('cv.exp2Period'),
-            company: t('cv.exp2Company'),
-            bullets: splitBullets(t('cv.exp2Bullets')),
-        },
-        {
-            role: t('cv.exp3Role'),
-            period: t('cv.exp3Period'),
-            company: t('cv.exp3Company'),
-            bullets: splitBullets(t('cv.exp3Bullets')),
-        },
-        {
-            role: t('cv.exp4Role'),
-            period: t('cv.exp4Period'),
-            company: t('cv.exp4Company'),
-            bullets: splitBullets(t('cv.exp4Bullets')),
-        },
-    ];
+    const locale = await getServerLocale();
+    const cv = getCvContent(locale);
 
     return (
         <div className="min-h-screen">
             <Container>
-                <header className="mb-12 max-w-3xl space-y-3">
-                    <Title text={t('cv.title')} size="2xl" className="font-bold" />
-                    <p className="text-lg text-muted-foreground">{t('cv.subtitle')}</p>
-                    <p className="text-sm text-muted-foreground">{t('cv.contacts')}</p>
-                    <Suspense fallback={null}>
-                        <ShareResumeButtonWrapper />
-                    </Suspense>
+                <header className="mb-12 max-w-4xl space-y-4">
+                    <div className="space-y-2">
+                        <Title text={cv.name} size="2xl" className="font-bold" />
+                        <p className="text-lg text-muted-foreground">{cv.role}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="h-4 w-4 shrink-0" />
+                            {cv.location}
+                        </span>
+                        <a href={cv.phone.href} className={contactLinkClass}>
+                            <Phone className="h-4 w-4 shrink-0" />
+                            {cv.phone.label}
+                        </a>
+                        <a
+                            href={cv.telegram.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={contactLinkClass}
+                        >
+                            <Send className="h-4 w-4 shrink-0" />
+                            {cv.telegram.label}
+                        </a>
+                        <a href={cv.email.href} className={contactLinkClass}>
+                            <Mail className="h-4 w-4 shrink-0" />
+                            {cv.email.label}
+                        </a>
+                        <a
+                            href={cv.github.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={contactLinkClass}
+                        >
+                            <Github className="h-4 w-4 shrink-0" />
+                            {cv.github.label}
+                        </a>
+                    </div>
                 </header>
 
-                <section className="mb-12 max-w-3xl space-y-3">
-                    <Title text={t('cv.summaryTitle')} size="lg" className="font-semibold" />
-                    <p className="text-muted-foreground leading-relaxed">{t('cv.summary')}</p>
+                <section className="mb-12 max-w-4xl space-y-3">
+                    <Title text={cv.aboutTitle} size="lg" className="font-semibold" />
+                    <p className="text-muted-foreground leading-relaxed">{cv.about}</p>
                 </section>
 
-                <section className="mb-12 max-w-3xl space-y-8">
-                    <Title text={t('cv.experienceTitle')} size="lg" className="font-semibold" />
-                    {experiences.map((job) => (
-                        <article key={`${job.company}-${job.period}`} className="space-y-2 border-l-2 border-border pl-4">
-                            <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
-                                <h3 className="font-semibold text-lg">{job.role}</h3>
-                                <span className="text-sm text-muted-foreground shrink-0">{job.period}</span>
+                <section className="mb-12 max-w-4xl space-y-8">
+                    <Title text={cv.experienceTitle} size="lg" className="font-semibold" />
+                    {cv.experience.map((job) => (
+                        <article
+                            key={`${job.company}-${job.period}`}
+                            className="space-y-3 border-l-2 border-border pl-4"
+                        >
+                            <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                                <div>
+                                    <h3 className="text-lg font-semibold">{job.company}</h3>
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        {job.role}
+                                    </p>
+                                </div>
+                                <span className="text-sm text-muted-foreground shrink-0">
+                                    {job.period}
+                                </span>
                             </div>
-                            <p className="text-sm font-medium text-muted-foreground">{job.company}</p>
-                            <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
-                                {job.bullets.map((bullet) => (
-                                    <li key={bullet} className="leading-relaxed">{bullet}</li>
-                                ))}
-                            </ul>
+
+                            {job.summary && (
+                                <p className="text-muted-foreground leading-relaxed">{job.summary}</p>
+                            )}
+
+                            {job.bullets && (
+                                <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+                                    {job.bullets.map((bullet) => (
+                                        <li key={bullet} className="leading-relaxed">{bullet}</li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {job.projects && (
+                                <div className="space-y-5 pt-1">
+                                    {job.projects.map((project, index) => (
+                                        <div key={project.title} className="space-y-2">
+                                            <h4 className="font-semibold">
+                                                {index + 1}. {project.title}
+                                            </h4>
+                                            {project.description && (
+                                                <p className="text-sm text-muted-foreground leading-relaxed">
+                                                    {project.description}
+                                                </p>
+                                            )}
+                                            <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+                                                {project.bullets.map((bullet) => (
+                                                    <li key={bullet} className="leading-relaxed">{bullet}</li>
+                                                ))}
+                                            </ul>
+                                            {project.stack && (
+                                                <p className="text-sm leading-relaxed">
+                                                    <span className="font-medium text-foreground">
+                                                        {cv.stackLabel}:{' '}
+                                                    </span>
+                                                    <span className="text-muted-foreground">
+                                                        {project.stack}
+                                                    </span>
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {job.stack && (
+                                <p className="text-sm leading-relaxed">
+                                    <span className="font-medium text-foreground">
+                                        {cv.stackLabel}:{' '}
+                                    </span>
+                                    <span className="text-muted-foreground">{job.stack}</span>
+                                </p>
+                            )}
                         </article>
                     ))}
                 </section>
 
-                <section className="mb-12 max-w-3xl space-y-3">
-                    <Title text={t('cv.educationTitle')} size="lg" className="font-semibold" />
-                    <ul className="space-y-2 text-muted-foreground">
-                        <li>{t('cv.edu1')}</li>
-                        <li>{t('cv.edu2')}</li>
+                <section className="mb-12 max-w-4xl space-y-3">
+                    <Title text={cv.educationTitle} size="lg" className="font-semibold" />
+                    <ul className="space-y-4">
+                        {cv.education.map((item) => (
+                            <li key={`${item.degree}-${item.period}`}>
+                                <p className="font-medium">
+                                    {item.degree} — {item.program}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {item.school} · {item.period}
+                                </p>
+                            </li>
+                        ))}
                     </ul>
                 </section>
 
-                <section className="mb-16 max-w-3xl space-y-3">
-                    <Title text={t('cv.skillsTitle')} size="lg" className="font-semibold" />
-                    <p className="text-muted-foreground leading-relaxed">{t('cv.skillsCore')}</p>
-                    <p className="text-sm text-muted-foreground">{t('cv.skillsAlso')}</p>
-                    <p className="text-sm pt-2">
-                        <Link href="/labs" className="underline underline-offset-4 hover:text-foreground">
-                            Labs
-                        </Link>
-                    </p>
-                </section>
+                {cv.courses.length > 0 && (
+                    <section className="mb-12 max-w-4xl space-y-3">
+                        <Title text={cv.coursesTitle} size="lg" className="font-semibold" />
+                        <ul className="space-y-2 text-muted-foreground">
+                            {cv.courses.map((course) => (
+                                <li key={course.name}>
+                                    <span className="text-foreground">{course.name}</span>
+                                    {' · '}
+                                    {course.period}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
-                <section className="border-t border-border pt-12">
-                    <div className="mb-8 max-w-3xl space-y-2">
-                        <Title text={t('cv.labsTitle')} size="lg" className="font-semibold" />
-                        <p className="text-muted-foreground">{t('cv.labsHint')}</p>
-                    </div>
-                    <div className="grid grid-cols-12 gap-[1.875rem] mb-12">
-                        <div className="xl:col-span-3 col-span-12">
-                            <Filter />
-                        </div>
-                        <div className="xl:col-span-9 col-span-12">
-                            <PracticeGroupList />
-                        </div>
-                    </div>
-                    <Suspense fallback={null}>
-                        <SelectedSkillsSummaryServer />
-                    </Suspense>
+                <section className="mb-16 max-w-4xl space-y-3">
+                    <Title text={cv.skillsTitle} size="lg" className="font-semibold" />
+                    <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
+                        {cv.skills.map((skill) => (
+                            <li key={skill} className="leading-relaxed">{skill}</li>
+                        ))}
+                    </ul>
                 </section>
             </Container>
         </div>

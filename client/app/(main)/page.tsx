@@ -65,7 +65,7 @@ export default async function Page() {
                         <Button asChild variant="secondary" size="sm">
                             <Link href="/tools">
                                 {t('main.ctaTools')}
-                                <span className="text-xs opacity-70">· {t('main.soon')}</span>
+                                <ArrowRight className="w-4 h-4" />
                             </Link>
                         </Button>
                     </div>

@@ -24,7 +24,7 @@ export function AuthButton() {
     };
 
     if (isLoading) {
-        return <Skeleton className="h-12 w-12 rounded-full" />;
+        return <Skeleton className="h-8 w-8 rounded-full sm:h-12 sm:w-12" />;
     }
 
     if (isAuthenticated) {
@@ -37,9 +37,9 @@ export function AuthButton() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setLoginOpen(true)}
-                className="h-12 w-12"
+                className="h-8 w-8 sm:h-12 sm:w-12"
             >
-                <LogIn className="h-5 w-5" />
+                <LogIn className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
 
             <LoginDialog

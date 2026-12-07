@@ -35,7 +35,7 @@ export function LanguageToggle() {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10">
                     <Languages className="h-[1.2rem] w-[1.2rem]" />
                     <span className="sr-only">{t('language')}</span>
                 </Button>

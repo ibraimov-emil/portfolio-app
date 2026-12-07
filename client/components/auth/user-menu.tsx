@@ -28,8 +28,8 @@ export function UserMenu() {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative h-12 w-12 rounded-full">
-                    <Avatar className="h-10 w-10">
+                <Button variant="ghost" size="icon" className="relative h-8 w-8 rounded-full sm:h-12 sm:w-12">
+                    <Avatar className="h-7 w-7 sm:h-10 sm:w-10">
                         <AvatarFallback className="bg-primary text-primary-foreground">
                             {initials}
                         </AvatarFallback>

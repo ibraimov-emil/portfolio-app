@@ -11,7 +11,7 @@ export function ModeToggle() {
             variant="ghost"
             type="button"
             size="icon"
-            className="px-2"
+            className="h-8 w-8 px-0 sm:h-10 sm:w-10"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
             <SunIcon className="h-[1.2rem] w-[1.2rem] text-neutral-800 dark:hidden dark:text-neutral-200" />
