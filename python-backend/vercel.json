@@ -1,18 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null,
   "functions": {
-    "api/index.py": {
-      "runtime": "python3.12",
-      "memory": 1024,
+    "config/wsgi.py": {
       "maxDuration": 60,
-      "includeFiles": "**/*"
+      "memory": 1024
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ]
+  }
 }
