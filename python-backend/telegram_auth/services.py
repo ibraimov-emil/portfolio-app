@@ -113,9 +113,13 @@ def _data_check_string(fields: dict, *, include_signature: bool = True) -> str:
 
 
 def _init_data_hash(fields: dict, *, include_signature: bool = True) -> str:
+    # Telegram: secret_key = HMAC_SHA256(key="WebAppData", msg=bot_token).
+    # The key/message order matters: swapping them still produces stable
+    # hashes, so self-generated test data passes while real initData from
+    # Telegram always fails. Do not "simplify" this.
     secret = hmac.new(
-        _bot_token().encode("utf-8"),
         b"WebAppData",
+        _bot_token().encode("utf-8"),
         hashlib.sha256,
     ).digest()
     check_string = _data_check_string(
@@ -135,9 +139,11 @@ def validate_init_data(init_data: str) -> dict:
     if not received_hash:
         raise TelegramAuthError("Missing Telegram init data hash")
 
-    # Some Telegram clients add the `signature` field and compute `hash`
-    # without it. Accept both variants: either way the HMAC still has to be
-    # produced with the bot token, so this does not weaken the check.
+    # Verified against a real Telegram-signed sample: `hash` covers every
+    # field except `hash`, including `signature`. Some client builds are
+    # reported to omit `signature` from the signed string, so accept that
+    # variant too. Either way the HMAC must be produced with the bot token,
+    # so this does not weaken the check.
     if hmac.compare_digest(
         _init_data_hash(pairs), received_hash
     ) or hmac.compare_digest(

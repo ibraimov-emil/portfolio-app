@@ -172,7 +172,7 @@
 - [x] Подключить `https://telegram.org/js/telegram-web-app.js`, вызывать `Telegram.WebApp.ready()` и `expand()`
 - [x] Учесть viewport и safe area: `viewport-fit=cover`, `--tg-viewport-height`, `safe-area-inset-*`; тема из `themeParams` → CSS-переменные; не ломать скролл и нижние кнопки
 - [x] Вход в Mini App: фронтенд передаёт `Telegram.WebApp.initData` на backend (заголовок `X-Telegram-Init-Data`, не в query string)
-- [x] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`), проверять `auth_date` (TTL ≤ 5–10 мин) и `query_id`; не доверять `initDataUnsafe`
+- [x] Backend `POST /api/auth/telegram/webapp/`: валидировать подпись `initData` (`secret = HMAC_SHA256(key="WebAppData", msg=bot_token)`, затем `hash = HMAC_SHA256(key=secret, msg=data_check_string)`; порядок key/msg критичен), проверять `auth_date` (Mini App `initData` живёт до 24 ч, Login Widget — 10 мин) и `query_id`; не доверять `initDataUnsafe`
 - [x] После валидации — find-or-create Django User по `telegram_id`, выдать HttpOnly session cookie (или короткоживущий JWT); связать с существующим пользователем, если он уже входил через Telegram
 - [x] Кнопка/меню в боте: BotFather → Menu Button или `setChatMenuButton` с `web_app.url = https://<домен>/`; опционально `start_param` для проекта/задачи (настраивается только при заданном `TELEGRAM_WEBAPP_URL`)
 - [ ] Deep links: `start_param` / `?tgWebAppStartParam=` → нужный маршрут (например `tracker`, `blog/<slug>`); навигация внутри WebView без полной перезагрузки
@@ -369,7 +369,7 @@ Projects/emil/
 
 ### 2026-12-07 — OpenCode
 - Тема: фаза 4 — Telegram Mini App shell, вход через Telegram, session-auth.
-- Backend: Django app `telegram_auth` — `TelegramAccount`, HMAC-валидация `initData` (`secret = HMAC_SHA256(bot_token, "WebAppData")`) и Login Widget (`secret = SHA256(bot_token)`), TTL `TELEGRAM_AUTH_MAX_AGE`, replay-защита Login Widget через `django.core.cache`. Эндпоинты: `telegram/webapp/`, `telegram/login/`, `telegram/config/`, `csrf/`, `me/`, `logout/`.
+- Backend: Django app `telegram_auth` — `TelegramAccount`, HMAC-валидация `initData` (`secret = HMAC_SHA256(key="WebAppData", msg=bot_token)`) и Login Widget (`secret = SHA256(bot_token)`), TTL `TELEGRAM_AUTH_MAX_AGE` (Widget) / `TELEGRAM_WEBAPP_AUTH_MAX_AGE` (Mini App), replay-защита Login Widget через `django.core.cache`. Эндпоинты: `telegram/webapp/`, `telegram/login/`, `telegram/config/`, `csrf/`, `me/`, `logout/`.
 - Пользователи: find-or-create Django User `tg_<telegram_id>` + `TelegramAccount`; Strapi JWT остаётся приоритетным, если он есть. Сессия — HttpOnly cookie + CSRF для unsafe-запросов.
 - CORS: `CORS_ALLOW_ALL_ORIGINS=False`, explicit `CORS_ALLOWED_ORIGINS`/`SITE_ORIGIN`, `CORS_ALLOW_CREDENTIALS=True`, разрешён `X-Telegram-Init-Data`; `SESSION_COOKIE_SECURE` для продакшна.
 - Frontend: `TelegramProvider` + `TelegramScript` в корневом layout (`ready`, `expand`, тема, viewport/safe-area, BackButton, `telegram:ready`); auth-контекст: Strapi → Django session → `initData` auto-login; Login Widget в login dialog (показывается только при `bot_username`); `trackerApi` с `withCredentials` и CSRF.

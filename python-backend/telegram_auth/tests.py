@@ -8,12 +8,13 @@ from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import override_settings
+from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import TelegramAccount, TelegramLoginRequest
+from .services import TelegramAuthError, validate_init_data
 
 BOT_TOKEN = "123456:test-token"
 BOT_USERNAME = "test_blog_bot"
@@ -39,11 +40,48 @@ def sign_init_data(
         if hash_includes_signature or key != "signature"
     }
     check_string = "\n".join(f"{key}={signed[key]}" for key in sorted(signed))
-    secret = hmac.new(BOT_TOKEN.encode(), b"WebAppData", hashlib.sha256).digest()
+    # Telegram's formula: secret = HMAC_SHA256(key="WebAppData", msg=bot_token).
+    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
     fields["hash"] = hmac.new(
         secret, check_string.encode(), hashlib.sha256
     ).hexdigest()
     return urlencode(fields)
+
+
+# Real `initData` signed by Telegram for the bot below. Taken from the
+# Telegram-Mini-Apps `init-data` test suite; it pins the exact HMAC formula
+# and field order, so a regression like a swapped key/message order fails.
+REAL_BOT_TOKEN = "7342037359:AAFZehRPBRs8Seg40oDjTMIW8uTGPuW1zfQ"
+REAL_INIT_DATA = (
+    "user=%7B%22id%22%3A279058397%2C%22first_name%22%3A%22Vladislav%20%2B%20-%20%3F%20%5C%2F%22%2C"
+    "%22last_name%22%3A%22Kibenko%22%2C%22username%22%3A%22vdkfrost%22%2C%22language_code%22%3A%22ru%22%2C"
+    "%22is_premium%22%3Atrue%2C%22allows_write_to_pm%22%3Atrue%2C%22photo_url%22%3A%22https%3A%5C%2F%5C%2F"
+    "t.me%5C%2Fi%5C%2Fuserpic%5C%2F320%5C%2F4FPEE4tmP3ATHa57u6MqTDih13LTOiMoKoLDRG4PnSA.svg%22%7D"
+    "&chat_instance=8134722200314281151&chat_type=private&auth_date=1733584787"
+    "&signature=zL-ucjNyREiHDE8aihFwpfR9aggP2xiAo3NSpfe-p7IbCisNlDKlo7Kb6G4D0Ao2mBrSgEk4maLSdv6MLIlADQ"
+    "&hash=2174df5b000556d044f3f020384e879c8efcab55ddea2ced4eb752e93e7080d6"
+)
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN=REAL_BOT_TOKEN,
+    TELEGRAM_WEBAPP_AUTH_MAX_AGE=10**9,
+)
+class RealInitDataTests(SimpleTestCase):
+    def test_accepts_real_telegram_init_data(self):
+        validated = validate_init_data(REAL_INIT_DATA)
+
+        self.assertEqual(validated["user"]["id"], 279058397)
+        self.assertEqual(validated["user"]["first_name"], "Vladislav + - ? /")
+        self.assertEqual(validated["query_id"], "")
+
+    def test_rejects_tampered_real_telegram_init_data(self):
+        tampered = REAL_INIT_DATA.replace("private", "group")
+
+        with self.assertRaisesMessage(
+            TelegramAuthError, "signature"
+        ):
+            validate_init_data(tampered)
 
 
 def sign_login_widget(payload: dict) -> dict:

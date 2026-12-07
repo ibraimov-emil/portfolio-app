@@ -46,7 +46,7 @@ Proof: Labs, Blog, Time tracker, Film themes.
 - Mini App = всё веб-приложение: из бота открывается `/` (или `/tg`), доступны публичные страницы и `/tools/tracker`
 - Публичный HTTPS-домен, `telegram-web-app.js`, `ready()`/`expand()`, viewport + safe area, `themeParams` → CSS-переменные, `BackButton` → history.back(), closing confirmation
 - Auth-провайдер на всё приложение: при старте один раз валидирует `initData`; публичные страницы — без входа, защищённые (трекер) — 401/redirect на `/login`
-- Авторизация по `Telegram.WebApp.initData`: `secret = HMAC_SHA256(key=bot_token, msg="WebAppData")`, `hash = HMAC_SHA256(key=secret, msg=data_check_string)`, проверка `auth_date` и `query_id`, только backend; `initDataUnsafe` не доверять
+- Авторизация по `Telegram.WebApp.initData`: `secret = HMAC_SHA256(key="WebAppData", msg=bot_token)` (порядок key/msg критичен), `hash = HMAC_SHA256(key=secret, msg=data_check_string)`, проверка `auth_date` и `query_id`, только backend; `initDataUnsafe` не доверять
 - Django endpoint `POST /api/auth/telegram/webapp/` → find-or-create User по `telegram_id` → HttpOnly session/JWT
 - Меню бота (`setChatMenuButton`/BotFather) ведёт на `/`; `start_param`/`?tgWebAppStartParam=` → нужный маршрут (tracker, blog/…), навигация без полной перезагрузки
 - CORS/CSRF только свой origin, Secure + SameSite cookie, rate limit; внешние ссылки через `Telegram.WebApp.openLink` / `openTelegramLink`
