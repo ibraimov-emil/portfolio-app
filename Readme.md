@@ -149,8 +149,8 @@ API (`python-backend/tracker`), база `/api/tracker/`:
 | Метод | Эндпоинт | Назначение |
 | --- | --- | --- |
 | `GET` | `me/` | текущий пользователь Django |
-| `GET/POST` | `projects/` | проекты пользователя |
-| `GET/POST` | `tasks/` | задачи проекта |
+| `GET/POST/PATCH/DELETE` | `projects/` | проекты пользователя; удаление каскадно удаляет задачи и записи времени |
+| `GET/POST/PATCH/DELETE` | `tasks/` | задачи проекта; удаление задачи сохраняет записи времени (`task = null`) |
 | `GET` | `time-entries/` | последние записи времени |
 | `GET` | `time-entries/active/` | активный таймер (или `null`) |
 | `POST` | `time-entries/start/` | запустить таймер (`project`, опционально `task`) |

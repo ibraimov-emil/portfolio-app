@@ -5,21 +5,35 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
     CalendarDays,
+    Check,
     CheckCircle2,
     Circle,
     Clock3,
     FolderKanban,
     Loader2,
+    Pencil,
     Play,
     Plus,
     Square,
     Timer,
+    Trash2,
+    X,
 } from "lucide-react";
 
 import { Container } from "@/components/shared/container";
 import { Title } from "@/components/shared/title";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -181,6 +195,16 @@ export default function TrackerPage() {
     const [newProjectName, setNewProjectName] = useState("");
     const [newProjectColor, setNewProjectColor] = useState(PROJECT_COLORS[0]);
     const [newTaskName, setNewTaskName] = useState("");
+    const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
+    const [editProjectName, setEditProjectName] = useState("");
+    const [editProjectColor, setEditProjectColor] = useState(PROJECT_COLORS[0]);
+    const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
+    const [editTaskName, setEditTaskName] = useState("");
+    const [deleteTarget, setDeleteTarget] = useState<{
+        type: "project" | "task";
+        id: number;
+        name: string;
+    } | null>(null);
     const [now, setNow] = useState(() => Date.now());
 
     const meQuery = useQuery({
@@ -217,7 +241,12 @@ export default function TrackerPage() {
     const tasksQuery = useQuery({
         queryKey: ["tracker", "tasks", selectedProjectId],
         queryFn: () => trackerService.listTasks(selectedProjectId as number),
-        enabled: trackerReady && selectedProjectId !== null,
+        enabled:
+            trackerReady &&
+            selectedProjectId !== null &&
+            (projectsQuery.data ?? []).some(
+                (project) => project.id === selectedProjectId,
+            ),
     });
 
     const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
@@ -346,6 +375,84 @@ export default function TrackerPage() {
         onError: (error) => showError("Could not update task", error, "Please try again."),
     });
 
+    const updateProjectMutation = useMutation({
+        mutationFn: ({
+            projectId,
+            name,
+            color,
+        }: {
+            projectId: number;
+            name: string;
+            color: string;
+        }) => trackerService.updateProject(projectId, { name, color }),
+        onSuccess: (project) => {
+            setEditingProjectId(null);
+            queryClient.setQueryData<TrackerProject[]>(
+                ["tracker", "projects"],
+                (old) => (old ?? []).map((item) => (item.id === project.id ? project : item)),
+            );
+            invalidateTracker();
+        },
+        onError: (error) =>
+            showError("Could not update project", error, "Try a different name."),
+    });
+
+    const deleteProjectMutation = useMutation({
+        mutationFn: trackerService.deleteProject,
+        onSuccess: (_data, projectId) => {
+            setEditingProjectId(null);
+            queryClient.setQueryData<TrackerProject[]>(
+                ["tracker", "projects"],
+                (old) => (old ?? []).filter((item) => item.id !== projectId),
+            );
+            queryClient.removeQueries({ queryKey: ["tracker", "tasks", projectId] });
+            if (selectedProjectId === projectId) {
+                setSelectedProjectId(null);
+                setSelectedTaskId(null);
+            }
+            queryClient.invalidateQueries({ queryKey: ["tracker", "projects"] });
+            queryClient.invalidateQueries({ queryKey: ["tracker", "active"] });
+            queryClient.invalidateQueries({ queryKey: ["tracker", "summary"] });
+            queryClient.invalidateQueries({ queryKey: ["tracker", "entries"] });
+            toast({ title: "Project deleted" });
+        },
+        onError: (error) => showError("Could not delete project", error, "Please try again."),
+    });
+
+    const renameTaskMutation = useMutation({
+        mutationFn: ({ taskId, name }: { taskId: number; name: string }) =>
+            trackerService.updateTask(taskId, { name }),
+        onSuccess: (task) => {
+            setEditingTaskId(null);
+            queryClient.setQueryData<TrackerTask[]>(
+                ["tracker", "tasks", task.project],
+                (old) => (old ?? []).map((item) => (item.id === task.id ? task : item)),
+            );
+            invalidateTracker();
+        },
+        onError: (error) =>
+            showError("Could not update task", error, "Try a different name."),
+    });
+
+    const deleteTaskMutation = useMutation({
+        mutationFn: trackerService.deleteTask,
+        onSuccess: (_data, taskId) => {
+            setEditingTaskId(null);
+            if (selectedTaskId === taskId) {
+                setSelectedTaskId(null);
+            }
+            if (selectedProjectId !== null) {
+                queryClient.setQueryData<TrackerTask[]>(
+                    ["tracker", "tasks", selectedProjectId],
+                    (old) => (old ?? []).filter((item) => item.id !== taskId),
+                );
+            }
+            invalidateTracker();
+            toast({ title: "Task deleted" });
+        },
+        onError: (error) => showError("Could not delete task", error, "Please try again."),
+    });
+
     const startTimerMutation = useMutation({
         mutationFn: () =>
             trackerService.startTimer(selectedProjectId as number, selectedTaskId),
@@ -383,6 +490,49 @@ export default function TrackerPage() {
             return;
         }
         createTaskMutation.mutate({ project: selectedProjectId, name });
+    };
+
+    const startEditingProject = (project: TrackerProject) => {
+        setEditingProjectId(project.id);
+        setEditProjectName(project.name);
+        setEditProjectColor(project.color);
+        setEditingTaskId(null);
+    };
+
+    const handleUpdateProject = (event: FormEvent<HTMLFormElement>, projectId: number) => {
+        event.preventDefault();
+        const name = editProjectName.trim();
+        if (!name) {
+            return;
+        }
+        updateProjectMutation.mutate({ projectId, name, color: editProjectColor });
+    };
+
+    const startEditingTask = (task: TrackerTask) => {
+        setEditingProjectId(null);
+        setEditingTaskId(task.id);
+        setEditTaskName(task.name);
+    };
+
+    const handleUpdateTask = (event: FormEvent<HTMLFormElement>, taskId: number) => {
+        event.preventDefault();
+        const name = editTaskName.trim();
+        if (!name) {
+            return;
+        }
+        renameTaskMutation.mutate({ taskId, name });
+    };
+
+    const handleConfirmDelete = () => {
+        if (!deleteTarget) {
+            return;
+        }
+        if (deleteTarget.type === "project") {
+            deleteProjectMutation.mutate(deleteTarget.id);
+        } else {
+            deleteTaskMutation.mutate(deleteTarget.id);
+        }
+        setDeleteTarget(null);
     };
 
     if (meQuery.isLoading) {
@@ -625,34 +775,143 @@ export default function TrackerPage() {
                                         <Skeleton className="h-14" />
                                     </div>
                                 ) : (
-                                    projects.map((project) => (
-                                        <button
-                                            key={project.id}
-                                            type="button"
-                                            onClick={() => setSelectedProjectId(project.id)}
-                                            className={cn(
-                                                "flex w-full items-center gap-3 rounded-xl border p-3 text-left transition hover:bg-muted/60",
-                                                selectedProjectId === project.id
-                                                    ? "border-primary bg-primary/5"
-                                                    : "border-border",
-                                            )}
-                                        >
-                                            <span
-                                                className="h-8 w-1.5 shrink-0 rounded-full"
-                                                style={{ backgroundColor: project.color }}
-                                            />
-                                            <span className="min-w-0 flex-1">
-                                                <span className="block truncate font-medium">
-                                                    {project.name}
-                                                </span>
-                                                <span className="block text-xs text-muted-foreground">
-                                                    {project.tasks_count} task
-                                                    {project.tasks_count === 1 ? "" : "s"} ·{" "}
-                                                    {formatDuration(project.total_seconds)}
-                                                </span>
-                                            </span>
-                                        </button>
-                                    ))
+                                    projects.map((project) =>
+                                        editingProjectId === project.id ? (
+                                            <form
+                                                key={project.id}
+                                                onSubmit={(event) =>
+                                                    handleUpdateProject(event, project.id)
+                                                }
+                                                className="space-y-3 rounded-xl border border-primary bg-primary/5 p-3"
+                                            >
+                                                <Input
+                                                    value={editProjectName}
+                                                    onChange={(event) =>
+                                                        setEditProjectName(event.target.value)
+                                                    }
+                                                    aria-label={`Project name for ${project.name}`}
+                                                    autoFocus
+                                                    maxLength={200}
+                                                />
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {PROJECT_COLORS.map((color) => (
+                                                        <button
+                                                            key={color}
+                                                            type="button"
+                                                            aria-label={`Use color ${color}`}
+                                                            aria-pressed={
+                                                                editProjectColor === color
+                                                            }
+                                                            onClick={() =>
+                                                                setEditProjectColor(color)
+                                                            }
+                                                            className={cn(
+                                                                "h-6 w-6 rounded-full border-2 transition",
+                                                                editProjectColor === color
+                                                                    ? "border-foreground scale-110"
+                                                                    : "border-transparent",
+                                                            )}
+                                                            style={{ backgroundColor: color }}
+                                                        />
+                                                    ))}
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <Button
+                                                        type="submit"
+                                                        size="sm"
+                                                        disabled={
+                                                            !editProjectName.trim() ||
+                                                            updateProjectMutation.isPending
+                                                        }
+                                                    >
+                                                        {updateProjectMutation.isPending && (
+                                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                                        )}
+                                                        Save
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            setEditingProjectId(null)
+                                                        }
+                                                    >
+                                                        Cancel
+                                                    </Button>
+                                                </div>
+                                            </form>
+                                        ) : (
+                                            <div
+                                                key={project.id}
+                                                className={cn(
+                                                    "flex items-center gap-2 rounded-xl border p-3 transition",
+                                                    selectedProjectId === project.id
+                                                        ? "border-primary bg-primary/5"
+                                                        : "border-border",
+                                                )}
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSelectedProjectId(project.id);
+                                                        setEditingTaskId(null);
+                                                    }}
+                                                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                                >
+                                                    <span
+                                                        className="h-8 w-1.5 shrink-0 rounded-full"
+                                                        style={{ backgroundColor: project.color }}
+                                                    />
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block truncate font-medium">
+                                                            {project.name}
+                                                        </span>
+                                                        <span className="block text-xs text-muted-foreground">
+                                                            {project.tasks_count} task
+                                                            {project.tasks_count === 1
+                                                                ? ""
+                                                                : "s"}{" "}
+                                                            ·{" "}
+                                                            {formatDuration(
+                                                                project.total_seconds,
+                                                            )}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                                <div className="flex shrink-0 items-center">
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8"
+                                                        aria-label={`Edit project ${project.name}`}
+                                                        onClick={() =>
+                                                            startEditingProject(project)
+                                                        }
+                                                    >
+                                                        <Pencil className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                                        aria-label={`Delete project ${project.name}`}
+                                                        onClick={() =>
+                                                            setDeleteTarget({
+                                                                type: "project",
+                                                                id: project.id,
+                                                                name: project.name,
+                                                            })
+                                                        }
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ),
+                                    )
                                 )}
                             </CardContent>
                         </Card>
@@ -682,55 +941,149 @@ export default function TrackerPage() {
                                                     </p>
                                                 ) : (
                                                     <div className="space-y-2">
-                                                        {tasks.map((task) => (
-                                                            <div
-                                                                key={task.id}
-                                                                className={cn(
-                                                                    "flex items-center gap-3 rounded-xl border p-3 transition",
-                                                                    selectedTaskId === task.id
-                                                                        ? "border-primary bg-primary/5"
-                                                                        : "border-border",
-                                                                    task.is_done && "opacity-60",
-                                                                )}
-                                                            >
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setSelectedTaskId(task.id)}
-                                                                    className="min-w-0 flex-1 text-left"
+                                                        {tasks.map((task) =>
+                                                            editingTaskId === task.id ? (
+                                                                <form
+                                                                    key={task.id}
+                                                                    onSubmit={(event) =>
+                                                                        handleUpdateTask(
+                                                                            event,
+                                                                            task.id,
+                                                                        )
+                                                                    }
+                                                                    className="flex items-center gap-2 rounded-xl border border-primary bg-primary/5 p-3"
                                                                 >
-                                                                    <span
-                                                                        className={cn(
-                                                                            "block truncate font-medium",
-                                                                            task.is_done && "line-through",
-                                                                        )}
+                                                                    <Input
+                                                                        value={editTaskName}
+                                                                        onChange={(event) =>
+                                                                            setEditTaskName(
+                                                                                event.target.value,
+                                                                            )
+                                                                        }
+                                                                        aria-label={`Task name for ${task.name}`}
+                                                                        autoFocus
+                                                                        maxLength={200}
+                                                                        className="h-9"
+                                                                    />
+                                                                    <Button
+                                                                        type="submit"
+                                                                        size="icon"
+                                                                        className="h-9 w-9 shrink-0"
+                                                                        aria-label="Save task name"
+                                                                        disabled={
+                                                                            !editTaskName.trim() ||
+                                                                            renameTaskMutation.isPending
+                                                                        }
                                                                     >
-                                                                        {task.name}
-                                                                    </span>
-                                                                    <span className="block text-xs text-muted-foreground">
-                                                                        {formatDuration(task.total_seconds)}
-                                                                    </span>
-                                                                </button>
-                                                                <Button
-                                                                    type="button"
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    aria-label={
-                                                                        task.is_done
-                                                                            ? "Mark task as active"
-                                                                            : "Mark task as done"
-                                                                    }
-                                                                    onClick={() =>
-                                                                        toggleTaskMutation.mutate(task)
-                                                                    }
-                                                                >
-                                                                    {task.is_done ? (
-                                                                        <CheckCircle2 className="h-5 w-5 text-primary" />
-                                                                    ) : (
-                                                                        <Circle className="h-5 w-5 text-muted-foreground" />
+                                                                        {renameTaskMutation.isPending ? (
+                                                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                                                        ) : (
+                                                                            <Check className="h-4 w-4" />
+                                                                        )}
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        className="h-9 w-9 shrink-0"
+                                                                        aria-label="Cancel editing task"
+                                                                        onClick={() =>
+                                                                            setEditingTaskId(null)
+                                                                        }
+                                                                    >
+                                                                        <X className="h-4 w-4" />
+                                                                    </Button>
+                                                                </form>
+                                                            ) : (
+                                                                <div
+                                                                    key={task.id}
+                                                                    className={cn(
+                                                                        "flex items-center gap-3 rounded-xl border p-3 transition",
+                                                                        selectedTaskId === task.id
+                                                                            ? "border-primary bg-primary/5"
+                                                                            : "border-border",
+                                                                        task.is_done && "opacity-60",
                                                                     )}
-                                                                </Button>
-                                                            </div>
-                                                        ))}
+                                                                >
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            setSelectedTaskId(task.id)
+                                                                        }
+                                                                        className="min-w-0 flex-1 text-left"
+                                                                    >
+                                                                        <span
+                                                                            className={cn(
+                                                                                "block truncate font-medium",
+                                                                                task.is_done &&
+                                                                                    "line-through",
+                                                                            )}
+                                                                        >
+                                                                            {task.name}
+                                                                        </span>
+                                                                        <span className="block text-xs text-muted-foreground">
+                                                                            {formatDuration(
+                                                                                task.total_seconds,
+                                                                            )}
+                                                                        </span>
+                                                                    </button>
+                                                                    <div className="flex shrink-0 items-center">
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="h-9 w-9"
+                                                                            aria-label={
+                                                                                task.is_done
+                                                                                    ? "Mark task as active"
+                                                                                    : "Mark task as done"
+                                                                            }
+                                                                            onClick={() =>
+                                                                                toggleTaskMutation.mutate(
+                                                                                    task,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            {task.is_done ? (
+                                                                                <CheckCircle2 className="h-5 w-5 text-primary" />
+                                                                            ) : (
+                                                                                <Circle className="h-5 w-5 text-muted-foreground" />
+                                                                            )}
+                                                                        </Button>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="h-9 w-9"
+                                                                            aria-label={`Edit task ${task.name}`}
+                                                                            onClick={() =>
+                                                                                startEditingTask(task)
+                                                                            }
+                                                                        >
+                                                                            <Pencil className="h-4 w-4" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                                                                            aria-label={`Delete task ${task.name}`}
+                                                                            onClick={() =>
+                                                                                setDeleteTarget(
+                                                                                    {
+                                                                                        type: "task",
+                                                                                        id: task.id,
+                                                                                        name: task.name,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Trash2 className="h-4 w-4" />
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            ),
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -856,6 +1209,37 @@ export default function TrackerPage() {
                     </div>
                 )}
             </Container>
+
+            <AlertDialog
+                open={deleteTarget !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setDeleteTarget(null);
+                    }
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Delete {deleteTarget?.type === "project" ? "project" : "task"}?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {deleteTarget?.type === "project"
+                                ? `“${deleteTarget.name}” and all its tasks and tracked time will be permanently deleted.`
+                                : `“${deleteTarget?.name}” will be deleted. Its tracked time stays in the history.`}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            className={buttonVariants({ variant: "destructive" })}
+                            onClick={handleConfirmDelete}
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

@@ -112,3 +112,82 @@ class TrackerApiTests(APITestCase):
         self.assertEqual(len(response.data["by_project"]), 1)
         self.assertEqual(response.data["by_project"][0]["name"], "Website")
         self.assertIsNotNone(response.data["active_entry"])
+
+    def test_owner_can_update_project_and_task(self):
+        project_response = self.client.patch(
+            f"/api/tracker/projects/{self.project.id}/",
+            {"name": "Website v2", "color": "#3b82f6"},
+            format="json",
+        )
+        self.assertEqual(project_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(project_response.data["name"], "Website v2")
+        self.assertEqual(project_response.data["color"], "#3b82f6")
+
+        task_response = self.client.patch(
+            f"/api/tracker/tasks/{self.task.id}/",
+            {"name": "Landing page v2"},
+            format="json",
+        )
+        self.assertEqual(task_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(task_response.data["name"], "Landing page v2")
+
+    def test_cannot_update_or_delete_another_users_project(self):
+        foreign_project = Project.objects.create(owner=self.other_user, name="Foreign")
+
+        patch_response = self.client.patch(
+            f"/api/tracker/projects/{foreign_project.id}/",
+            {"name": "Hacked"},
+            format="json",
+        )
+        self.assertEqual(patch_response.status_code, status.HTTP_404_NOT_FOUND)
+
+        delete_response = self.client.delete(
+            f"/api/tracker/projects/{foreign_project.id}/"
+        )
+        self.assertEqual(delete_response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Project.objects.filter(pk=foreign_project.id).exists())
+
+    def test_cannot_update_or_delete_another_users_task(self):
+        foreign_project = Project.objects.create(owner=self.other_user, name="Foreign")
+        foreign_task = Task.objects.create(
+            owner=self.other_user,
+            project=foreign_project,
+            name="Foreign task",
+        )
+
+        patch_response = self.client.patch(
+            f"/api/tracker/tasks/{foreign_task.id}/",
+            {"name": "Hacked"},
+            format="json",
+        )
+        self.assertEqual(patch_response.status_code, status.HTTP_404_NOT_FOUND)
+
+        delete_response = self.client.delete(f"/api/tracker/tasks/{foreign_task.id}/")
+        self.assertEqual(delete_response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Task.objects.filter(pk=foreign_task.id).exists())
+
+    def test_delete_project_cascades_tasks_and_entries(self):
+        TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            task=self.task,
+            ended_at=self.task.created_at,
+        )
+        response = self.client.delete(f"/api/tracker/projects/{self.project.id}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Project.objects.filter(pk=self.project.id).exists())
+        self.assertFalse(Task.objects.filter(pk=self.task.id).exists())
+        self.assertFalse(TimeEntry.objects.filter(project_id=self.project.id).exists())
+
+    def test_delete_task_keeps_time_entries(self):
+        entry = TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            task=self.task,
+            ended_at=self.task.created_at,
+        )
+        response = self.client.delete(f"/api/tracker/tasks/{self.task.id}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        entry.refresh_from_db()
+        self.assertIsNone(entry.task)
+        self.assertEqual(entry.project_id, self.project.id)

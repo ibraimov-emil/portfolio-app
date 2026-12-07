@@ -72,3 +72,10 @@ export interface CreateTaskPayload {
     name: string;
     description?: string;
 }
+
+export interface UpdateProjectPayload {
+    name?: string;
+    description?: string;
+    color?: string;
+    is_archived?: boolean;
+}

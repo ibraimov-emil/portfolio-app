@@ -9,6 +9,7 @@ import type {
     TrackerSummary,
     TrackerTask,
     TrackerTimeEntry,
+    UpdateProjectPayload,
 } from "@/types/tracker";
 
 const baseURL = `${(process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:8000").replace(/\/$/, "")}/api/tracker/`;
@@ -67,6 +68,21 @@ export const trackerService = {
         return data;
     },
 
+    updateProject: async (
+        projectId: number,
+        payload: UpdateProjectPayload,
+    ): Promise<TrackerProject> => {
+        const { data } = await trackerApi.patch<TrackerProject>(
+            `projects/${projectId}/`,
+            payload,
+        );
+        return data;
+    },
+
+    deleteProject: async (projectId: number): Promise<void> => {
+        await trackerApi.delete(`projects/${projectId}/`);
+    },
+
     listTasks: async (projectId: number): Promise<TrackerTask[]> => {
         const { data } = await trackerApi.get<TrackerTask[]>("tasks/", {
             params: { project: projectId },
@@ -82,6 +98,10 @@ export const trackerService = {
     updateTask: async (taskId: number, payload: Partial<TrackerTask>): Promise<TrackerTask> => {
         const { data } = await trackerApi.patch<TrackerTask>(`tasks/${taskId}/`, payload);
         return data;
+    },
+
+    deleteTask: async (taskId: number): Promise<void> => {
+        await trackerApi.delete(`tasks/${taskId}/`);
     },
 
     getActiveEntry: async (): Promise<TrackerTimeEntry | null> => {
