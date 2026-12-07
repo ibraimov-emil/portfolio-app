@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+const pythonApiUrl = (
+  process.env.PYTHON_API_URL ??
+  process.env.NEXT_PUBLIC_PYTHON_API_URL ??
+  "http://localhost:8000"
+).replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   reactStrictMode: false,
   async redirects() {
@@ -8,6 +14,16 @@ const nextConfig: NextConfig = {
         source: "/resume",
         destination: "/cv",
         permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    return [
+      {
+        // Same-origin proxy to Django so Telegram auth session cookies are
+        // first-party and survive Safari/Chrome/Telegram WebView restrictions.
+        source: "/python-api/:path*",
+        destination: `${pythonApiUrl}/:path*`,
       },
     ];
   },

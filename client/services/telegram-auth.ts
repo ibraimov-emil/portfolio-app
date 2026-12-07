@@ -1,5 +1,7 @@
 import axios from "axios";
 
+import { getPythonApiBase } from "@/lib/python-api";
+
 export interface TelegramSessionUser {
     id: number;
     username: string;
@@ -21,7 +23,7 @@ export interface TelegramConfig {
     webapp_url: string;
 }
 
-const baseURL = `${(process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:8000").replace(/\/$/, "")}/api/auth/`;
+const baseURL = `${getPythonApiBase()}/api/auth/`;
 
 const telegramApi = axios.create({
     baseURL,

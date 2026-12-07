@@ -127,12 +127,26 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 SESSION_COOKIE_SAMESITE = os.getenv('SESSION_COOKIE_SAMESITE', 'Lax')
 CSRF_COOKIE_SAMESITE = SESSION_COOKIE_SAMESITE
-SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', 'False') == 'True'
+SESSION_COOKIE_SECURE = os.getenv('SESSION_COOKIE_SECURE', str(not DEBUG)) == 'True'
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
 TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
-TELEGRAM_LOGIN_BOT_USERNAME = os.getenv('TELEGRAM_LOGIN_BOT_USERNAME', '').lstrip('@')
-TELEGRAM_WEBAPP_URL = os.getenv('TELEGRAM_WEBAPP_URL', '').rstrip('/')
+TELEGRAM_LOGIN_BOT_USERNAME = (
+    os.getenv('TELEGRAM_LOGIN_BOT_USERNAME', '').strip().lstrip('@')
+    or 'cv_emil_bot'
+)
+TELEGRAM_WEBAPP_URL = (
+    os.getenv('TELEGRAM_WEBAPP_URL', '').rstrip('/')
+    or (SITE_ORIGIN if SITE_ORIGIN.startswith('https://') else '')
+    or next(
+        (
+            origin
+            for origin in CORS_ALLOWED_ORIGINS
+            if origin.startswith('https://')
+        ),
+        '',
+    )
+)
 TELEGRAM_AUTH_MAX_AGE = int(os.getenv('TELEGRAM_AUTH_MAX_AGE', '600'))
 
 REST_FRAMEWORK = {

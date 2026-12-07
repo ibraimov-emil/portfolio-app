@@ -1,8 +1,10 @@
 import axios from "axios";
 
+import { getPythonApiBase } from "@/lib/python-api";
+
 let csrfToken: string | null = null;
 
-const baseURL = `${(process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:8000").replace(/\/$/, "")}/api/auth/`;
+const baseURL = `${getPythonApiBase()}/api/auth/`;
 
 export async function ensureCsrfToken(): Promise<string | null> {
     if (csrfToken) return csrfToken;

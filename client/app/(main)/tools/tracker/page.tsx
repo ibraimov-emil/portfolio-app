@@ -22,6 +22,7 @@ import {
 
 import { Container } from "@/components/shared/container";
 import { Title } from "@/components/shared/title";
+import { getPythonApiBase } from "@/lib/python-api";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -734,7 +735,7 @@ export default function TrackerPage() {
                             <p className="text-sm text-muted-foreground">
                                 Check that the Django API is running on{" "}
                                 <code className="rounded bg-muted px-1">
-                                    {process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:8000"}
+                                    {getPythonApiBase()}
                                 </code>
                                 .
                             </p>

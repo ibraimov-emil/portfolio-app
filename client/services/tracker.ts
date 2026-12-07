@@ -1,5 +1,6 @@
 import axios from "axios";
 import { COOKIE_NAMES, getCookie } from "@/lib/cookies";
+import { getPythonApiBase } from "@/lib/python-api";
 import { ensureCsrfToken } from "@/services/csrf";
 import type {
     CreateProjectPayload,
@@ -12,7 +13,7 @@ import type {
     UpdateProjectPayload,
 } from "@/types/tracker";
 
-const baseURL = `${(process.env.NEXT_PUBLIC_PYTHON_API_URL ?? "http://localhost:8000").replace(/\/$/, "")}/api/tracker/`;
+const baseURL = `${getPythonApiBase()}/api/tracker/`;
 
 export const trackerApi = axios.create({
     baseURL,
