@@ -197,8 +197,9 @@
 **Трекер ↔ бот `@cv_emil_bot` (Фаза 4b):**
 - [x] Django-webhook бота обрабатывает `callback_query` (inline-кнопки) и команды трекера; отдельный Node-бот блога не затронут
 - [x] Команды `/start`, `/tracker`, `/status`, `/menu`, `/help` показывают панель: запущенный таймер (проект/задача, сколько идёт, время старта) или список проектов для запуска
-- [x] Кнопки: **▶️ проект** — старт, **⏹ Остановить** — стоп, **🔄 Обновить** — перерисовать сообщение, **▶️ Запустить снова** после стопа; всё привязано к Telegram-аккаунту, чужие проекты недоступны
-- [x] Start/Stop из веб-UI (`/api/tracker/time-entries/start|stop`) присылают уведомление в Telegram, если аккаунт привязан
+- [x] Кнопки: **▶️ проект** — старт, **⏹ Остановить** — стоп, **🔄 Обновить** — перерисовать сообщение, **▶️ Запустить снова** после стопа (с той же задачей, если она была); всё привязано к Telegram-аккаунту, чужие проекты недоступны
+- [x] Start/Stop из веб-UI (`/api/tracker/time-entries/start|stop`) присылают уведомление в Telegram, если аккаунт привязан; Stop **редактирует** сообщение запущенного таймера (`TimeEntry.telegram_chat_id/message_id`), а не присылает новое
+- [x] UI трекера опрашивает активный таймер каждые 15 с и обновляет суммы при старте/стопе из бота (Mini App остаётся открытым)
 - [x] Часовое напоминание, пока таймер идёт (`last_reminder_at`, интервал 55 мин): endpoint `GET/POST /api/tracker/reminders/` + `manage.py send_tracker_reminders`; защищено `TRACKER_REMINDER_SECRET` / `CRON_SECRET`
   - Планировщик: готовый workflow `.github/workflows/tracker-reminders.yml` (раз в час; нужен GitHub secret `TRACKER_REMINDER_SECRET`, совпадающий с Vercel env). Альтернативы: Vercel Cron на Pro, cron-job.org, systemd timer. Endpoint принимает `X-Tracker-Reminder-Secret` или `Authorization: Bearer <secret>`.
 - [x] Отказ от напоминаний: кнопка **🔕 Не напоминать** и команда `/reminders on|off` (`TelegramAccount.tracker_reminders`)

@@ -82,6 +82,8 @@ class TimeEntry(models.Model):
     ended_at = models.DateTimeField(null=True, blank=True)
     note = models.TextField(blank=True)
     last_reminder_at = models.DateTimeField(null=True, blank=True)
+    telegram_chat_id = models.BigIntegerField(null=True, blank=True)
+    telegram_message_id = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

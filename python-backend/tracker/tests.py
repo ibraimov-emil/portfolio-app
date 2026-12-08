@@ -221,6 +221,11 @@ class TrackerTelegramTests(APITestCase):
             telegram_id=424242,
         )
         self.project = Project.objects.create(owner=self.user, name="Website")
+        self.task = Task.objects.create(
+            owner=self.user,
+            project=self.project,
+            name="Landing page",
+        )
         self.chat_id = 424242
 
     def _webhook(self, update, secret=WEBHOOK_SECRET):
@@ -307,16 +312,19 @@ class TrackerTelegramTests(APITestCase):
 
         with patch("tracker.telegram.answer_callback_query") as answer, patch(
             "tracker.telegram.edit_telegram_message"
-        ) as edit:
+        ) as edit, patch("tracker.telegram.send_telegram_message") as send:
+            edit.return_value = {"ok": True}
             response = self._webhook(self._callback_update("trk:stop"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         entry.refresh_from_db()
         self.assertIsNotNone(entry.ended_at)
+        self.assertEqual(entry.telegram_chat_id, self.chat_id)
         answer.assert_called_once()
         self.assertEqual(answer.call_args.args[1], "Остановлено")
         edit.assert_called_once()
         self.assertIn("Трекер остановлен", edit.call_args.args[2])
+        send.assert_not_called()
 
     def test_callback_start_project_starts_timer(self):
         with patch("tracker.telegram.answer_callback_query") as answer, patch(
@@ -353,6 +361,73 @@ class TrackerTelegramTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         notify.assert_called_once()
+
+    def test_restart_callback_preserves_task(self):
+        TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            task=self.task,
+            started_at=timezone.now() - timedelta(hours=1),
+            ended_at=timezone.now(),
+        )
+
+        with patch("tracker.telegram.answer_callback_query"), patch(
+            "tracker.telegram.edit_telegram_message", return_value={"ok": True}
+        ):
+            self._webhook(
+                self._callback_update(
+                    f"trk:start:{self.project.id}:{self.task.id}"
+                )
+            )
+
+        active = TimeEntry.objects.get(owner=self.user, ended_at__isnull=True)
+        self.assertEqual(active.project_id, self.project.id)
+        self.assertEqual(active.task_id, self.task.id)
+
+    def test_start_api_stores_status_message_for_later_edit(self):
+        self.client.force_authenticate(self.user)
+
+        with patch(
+            "tracker.telegram.send_telegram_message",
+            return_value={
+                "ok": True,
+                "result": {"message_id": 321, "chat": {"id": self.chat_id}},
+            },
+        ):
+            response = self.client.post(
+                "/api/tracker/time-entries/start/",
+                {"project": self.project.id, "task": self.task.id},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        entry = TimeEntry.objects.get(owner=self.user, ended_at__isnull=True)
+        self.assertEqual(entry.telegram_chat_id, self.chat_id)
+        self.assertEqual(entry.telegram_message_id, 321)
+
+    def test_stop_api_edits_running_message_instead_of_sending(self):
+        entry = TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            telegram_chat_id=self.chat_id,
+            telegram_message_id=321,
+        )
+        self.client.force_authenticate(self.user)
+
+        with patch(
+            "tracker.telegram.edit_telegram_message",
+            return_value={"ok": True},
+        ) as edit, patch("tracker.telegram.send_telegram_message") as send:
+            response = self.client.post("/api/tracker/time-entries/stop/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        edit.assert_called_once()
+        send.assert_not_called()
+        self.assertEqual(edit.call_args.args[0], self.chat_id)
+        self.assertEqual(edit.call_args.args[1], 321)
+        self.assertIn("Трекер остановлен", edit.call_args.args[2])
+        entry.refresh_from_db()
+        self.assertIsNotNone(entry.ended_at)
 
     def test_stop_api_notifies_linked_user(self):
         entry = TimeEntry.objects.create(owner=self.user, project=self.project)

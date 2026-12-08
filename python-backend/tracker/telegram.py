@@ -22,7 +22,7 @@ from telegram_auth.services import (
     send_telegram_message,
 )
 
-from .models import Project, TimeEntry
+from .models import Project, Task, TimeEntry
 
 CALLBACK_PREFIX = "trk:"
 REMINDER_INTERVAL = timedelta(minutes=55)
@@ -88,6 +88,39 @@ def _tracker_url() -> str:
     return f"{base}/tools/tracker" if base else ""
 
 
+def _as_int(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _store_status_message(
+    entry: TimeEntry,
+    result: dict,
+    fallback_chat_id=None,
+) -> None:
+    """Remember which bot message shows this timer, so it can be edited later."""
+    if not isinstance(result, dict) or not result.get("ok"):
+        return
+    payload = result.get("result") or {}
+    message_id = _as_int(payload.get("message_id"))
+    if not message_id:
+        return
+    chat_id = _as_int((payload.get("chat") or {}).get("id")) or _as_int(
+        fallback_chat_id
+    )
+    entry.telegram_chat_id = chat_id
+    entry.telegram_message_id = message_id
+    entry.save(update_fields=["telegram_chat_id", "telegram_message_id"])
+
+
+def _start_callback_data(project_id: int, task_id: int | None = None) -> str:
+    if task_id:
+        return f"{CALLBACK_PREFIX}start:{project_id}:{task_id}"
+    return f"{CALLBACK_PREFIX}start:{project_id}"
+
+
 def _running_keyboard() -> dict:
     return {
         "inline_keyboard": [
@@ -97,13 +130,15 @@ def _running_keyboard() -> dict:
     }
 
 
-def _restart_keyboard(project_id: int) -> dict:
+def _restart_keyboard(entry: TimeEntry) -> dict:
     return {
         "inline_keyboard": [
             [
                 {
                     "text": "▶️ Запустить снова",
-                    "callback_data": f"{CALLBACK_PREFIX}start:{project_id}",
+                    "callback_data": _start_callback_data(
+                        entry.project_id, entry.task_id
+                    ),
                 }
             ]
         ]
@@ -121,7 +156,7 @@ def _idle_keyboard(user) -> dict:
             [
                 {
                     "text": f"▶️ {label}",
-                    "callback_data": f"{CALLBACK_PREFIX}start:{project.id}",
+                    "callback_data": _start_callback_data(project.id),
                 }
             ]
         )
@@ -177,12 +212,13 @@ def notify_timer_started(entry: TimeEntry) -> bool:
     account = _account_for_entry(entry)
     if account is None:
         return False
-    send_telegram_message(
+    result = send_telegram_message(
         account.telegram_id,
         _running_text(entry, "▶️ <b>Трекер запущен</b>"),
         _running_keyboard(),
         parse_mode="HTML",
     )
+    _store_status_message(entry, result, account.telegram_id)
     return True
 
 
@@ -190,10 +226,22 @@ def notify_timer_stopped(entry: TimeEntry) -> bool:
     account = _account_for_entry(entry)
     if account is None:
         return False
+    text = _stopped_text(entry)
+    keyboard = _restart_keyboard(entry)
+    if entry.telegram_chat_id and entry.telegram_message_id:
+        result = edit_telegram_message(
+            entry.telegram_chat_id,
+            entry.telegram_message_id,
+            text,
+            keyboard,
+            parse_mode="HTML",
+        )
+        if isinstance(result, dict) and result.get("ok"):
+            return True
     send_telegram_message(
         account.telegram_id,
-        _stopped_text(entry),
-        _restart_keyboard(entry.project_id),
+        text,
+        keyboard,
         parse_mode="HTML",
     )
     return True
@@ -213,12 +261,13 @@ def notify_timer_reminder(entry: TimeEntry) -> bool:
             }
         ]
     )
-    send_telegram_message(
+    result = send_telegram_message(
         account.telegram_id,
         f"{text}\n\nНе забудь остановить, если уже закончил.",
         key,
         parse_mode="HTML",
     )
+    _store_status_message(entry, result, account.telegram_id)
     return True
 
 
@@ -307,24 +356,31 @@ def handle_tracker_callback(callback_query: dict) -> bool:
             _edit_status(chat_id, message_id, user)
             return True
         entry.ended_at = timezone.now()
-        entry.save(update_fields=["ended_at"])
-        if chat_id and message_id:
-            edit_telegram_message(
-                chat_id,
-                message_id,
-                _stopped_text(entry),
-                _restart_keyboard(entry.project_id),
-                parse_mode="HTML",
-            )
+        fields = ["ended_at"]
+        if _as_int(chat_id) and _as_int(message_id):
+            entry.telegram_chat_id = _as_int(chat_id)
+            entry.telegram_message_id = _as_int(message_id)
+            fields += ["telegram_chat_id", "telegram_message_id"]
+        entry.save(update_fields=fields)
+        notify_timer_stopped(entry)
         answer_callback_query(query_id, "Остановлено")
         return True
 
     if action.startswith("start:"):
+        parts = action.split(":")
         try:
-            project_id = int(action.split(":", 1)[1])
-        except (TypeError, ValueError):
+            project_id = int(parts[1])
+        except (IndexError, TypeError, ValueError):
             answer_callback_query(query_id, "Проект не найден.", show_alert=True)
             return True
+        task_id = None
+        if len(parts) > 2 and parts[2] not in {"", "0"}:
+            task_id = _as_int(parts[2])
+            if not task_id:
+                answer_callback_query(
+                    query_id, "Задача не найдена.", show_alert=True
+                )
+                return True
 
         project = Project.objects.filter(
             pk=project_id, owner=user, is_archived=False
@@ -332,6 +388,18 @@ def handle_tracker_callback(callback_query: dict) -> bool:
         if project is None:
             answer_callback_query(query_id, "Проект не найден.", show_alert=True)
             return True
+
+        task = None
+        if task_id:
+            task = Task.objects.filter(
+                pk=task_id, owner=user, project=project
+            ).first()
+            if task is None:
+                answer_callback_query(
+                    query_id, "Задача не найдена.", show_alert=True
+                )
+                return True
+
         if _active_entry(user):
             answer_callback_query(
                 query_id, "Трекер уже запущен.", show_alert=True
@@ -339,14 +407,23 @@ def handle_tracker_callback(callback_query: dict) -> bool:
             return True
 
         try:
-            TimeEntry.objects.create(owner=user, project=project)
+            entry = TimeEntry.objects.create(
+                owner=user, project=project, task=task
+            )
         except IntegrityError:
             answer_callback_query(
                 query_id, "Трекер уже запущен.", show_alert=True
             )
             return True
+        if _as_int(chat_id) and _as_int(message_id):
+            entry.telegram_chat_id = _as_int(chat_id)
+            entry.telegram_message_id = _as_int(message_id)
+            entry.save(
+                update_fields=["telegram_chat_id", "telegram_message_id"]
+            )
         _edit_status(chat_id, message_id, user)
-        answer_callback_query(query_id, f"Запущено: {project.name}")
+        label = f"{project.name} / {task.name}" if task else project.name
+        answer_callback_query(query_id, f"Запущено: {label}")
         return True
 
     answer_callback_query(query_id, "Неизвестное действие", show_alert=True)
@@ -403,16 +480,14 @@ def handle_tracker_message(message: dict) -> bool:
             return True
         entry.ended_at = timezone.now()
         entry.save(update_fields=["ended_at"])
-        send_telegram_message(
-            chat_id,
-            _stopped_text(entry),
-            _restart_keyboard(entry.project_id),
-            parse_mode="HTML",
-        )
+        notify_timer_stopped(entry)
         return True
 
     status_text, keyboard = build_status(user)
-    send_telegram_message(
+    result = send_telegram_message(
         chat_id, status_text, keyboard, parse_mode="HTML"
     )
+    entry = _active_entry(user)
+    if entry is not None:
+        _store_status_message(entry, result, chat_id)
     return True

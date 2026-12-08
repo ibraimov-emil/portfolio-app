@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
@@ -207,6 +207,8 @@ export default function TrackerPage() {
         name: string;
     } | null>(null);
     const [now, setNow] = useState(() => Date.now());
+    const previousActiveId = useRef<number | null>(null);
+    const activeInitialized = useRef(false);
 
     const meQuery = useQuery({
         queryKey: ["tracker", "me"],
@@ -225,6 +227,10 @@ export default function TrackerPage() {
         queryKey: ["tracker", "active"],
         queryFn: trackerService.getActiveEntry,
         enabled: trackerReady,
+        // The timer can be started/stopped from @cv_emil_bot while the page
+        // stays open in a Mini App, so poll instead of relying on focus events.
+        refetchInterval: 15000,
+        refetchIntervalInBackground: true,
     });
 
     const summaryQuery = useQuery({
@@ -302,6 +308,33 @@ export default function TrackerPage() {
             queryClient.invalidateQueries({ queryKey: ["tracker"] });
         }
     }, [isAuthenticated, queryClient]);
+
+    // When the bot starts/stops the timer, refresh totals and the entry list.
+    useEffect(() => {
+        const currentId = activeEntry?.id ?? null;
+        if (!activeInitialized.current) {
+            activeInitialized.current = true;
+            previousActiveId.current = currentId;
+            return;
+        }
+        if (currentId === previousActiveId.current) {
+            return;
+        }
+        previousActiveId.current = currentId;
+        queryClient.invalidateQueries({ queryKey: ["tracker", "summary"] });
+        queryClient.invalidateQueries({ queryKey: ["tracker", "entries"] });
+    }, [activeEntry?.id, queryClient]);
+
+    // Coming back from Telegram/browser background should show fresh state.
+    useEffect(() => {
+        const refresh = () => {
+            if (document.visibilityState === "visible") {
+                queryClient.invalidateQueries({ queryKey: ["tracker", "active"] });
+            }
+        };
+        document.addEventListener("visibilitychange", refresh);
+        return () => document.removeEventListener("visibilitychange", refresh);
+    }, [queryClient]);
 
     const activeSeconds = activeEntry
         ? Math.max(0, Math.floor((now - new Date(activeEntry.started_at).getTime()) / 1000))
