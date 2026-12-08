@@ -1,6 +1,7 @@
 export interface User {
     id: number;
     username: string;
+    nickname?: string;
     email: string;
     provider: string;
     confirmed: boolean;
@@ -33,11 +34,14 @@ export interface AuthContextType {
     isLoading: boolean;
     loginOpen: boolean;
     isAuthenticated: boolean;
+    nicknameDialogOpen: boolean;
     login: (credentials: LoginCredentials) => Promise<void>;
     register: (credentials: RegisterCredentials) => Promise<void>;
     loginWithTelegramWidget: (payload: Record<string, string>) => Promise<void>;
     loginWithTelegramWebApp: () => Promise<void>;
     refreshTelegramSession: () => Promise<void>;
+    updateNickname: (nickname: string) => Promise<void>;
     logout: () => Promise<void>;
     setLoginOpen: (value: boolean) => void;
+    setNicknameDialogOpen: (value: boolean) => void;
 }

@@ -127,6 +127,8 @@ class TelegramAuthTests(APITestCase):
         account = TelegramAccount.objects.get(telegram_id=self.user["id"])
         self.assertEqual(account.user.username, f"tg_{self.user['id']}")
         self.assertEqual(account.username, "emil_test")
+        self.assertEqual(account.nickname, "emil_test")
+        self.assertEqual(response.data["user"]["nickname"], "emil_test")
         self.assertFalse(account.user.has_usable_password())
 
         me = self.client.get("/api/auth/me/")
@@ -149,6 +151,111 @@ class TelegramAuthTests(APITestCase):
         self.assertFalse(second.data["created"])
         self.assertEqual(TelegramAccount.objects.count(), 1)
         self.assertEqual(second.data["user"]["first_name"], "Emil Updated")
+
+    def test_webapp_auth_without_username_leaves_nickname_empty(self):
+        user = {key: value for key, value in self.user.items() if key != "username"}
+
+        response = self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(user),
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        self.assertEqual(account.username, "")
+        self.assertEqual(account.nickname, "")
+        self.assertEqual(response.data["user"]["nickname"], "")
+
+    def test_relogin_fills_missing_nickname_and_keeps_custom_one(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        account.nickname = ""
+        account.save(update_fields=["nickname"])
+
+        renamed = {**self.user, "username": "emil_renamed"}
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(renamed, query_id="query-2"),
+        )
+        account.refresh_from_db()
+        self.assertEqual(account.nickname, "emil_renamed")
+
+        account.nickname = "My Custom Nick"
+        account.save(update_fields=["nickname"])
+        renamed_again = {**self.user, "username": "emil_third"}
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(
+                renamed_again, query_id="query-3"
+            ),
+        )
+        account.refresh_from_db()
+        self.assertEqual(account.nickname, "My Custom Nick")
+
+    def test_profile_nickname_can_be_updated(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"nickname": "  New   Nick  "},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user"]["nickname"], "New Nick")
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        self.assertEqual(account.nickname, "New Nick")
+
+        me = self.client.get("/api/auth/me/")
+        self.assertEqual(me.data["user"]["nickname"], "New Nick")
+
+    def test_profile_nickname_rejects_blank(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"nickname": "   "},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        self.assertEqual(account.nickname, "emil_test")
+
+    def test_profile_nickname_requires_authentication(self):
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"nickname": "Nobody"},
+            format="json",
+        )
+
+        self.assertIn(
+            response.status_code,
+            (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN),
+        )
+
+    def test_profile_nickname_is_only_for_telegram_accounts(self):
+        plain_user = get_user_model().objects.create_user(
+            username="plain_user", password="secret"
+        )
+        self.client.force_authenticate(plain_user)
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"nickname": "Plain"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_webapp_rejects_invalid_signature(self):
         init_data = sign_init_data(self.user).replace("hash=", "hash=00")

@@ -5,6 +5,7 @@ from .views import (
     LoginWidgetView,
     LogoutView,
     PollLinkLoginView,
+    ProfileView,
     SessionView,
     StartLinkLoginView,
     TelegramConfigView,
@@ -25,5 +26,6 @@ urlpatterns = [
     path("telegram/webhook/", TelegramWebhookView.as_view(), name="telegram-webhook"),
     path("csrf/", CsrfView.as_view(), name="auth-csrf"),
     path("me/", SessionView.as_view(), name="auth-me"),
+    path("profile/", ProfileView.as_view(), name="auth-profile"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
 ]

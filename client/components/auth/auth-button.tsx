@@ -5,12 +5,20 @@ import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { UserMenu } from "./user-menu";
+import { NicknameDialog } from "./nickname-dialog";
 import { LoginDialog } from "./login-dialog";
 import { RegisterDialog } from "./register-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function AuthButton() {
-    const { isAuthenticated, isLoading, loginOpen, setLoginOpen } = useAuth();
+    const {
+        isAuthenticated,
+        isLoading,
+        loginOpen,
+        setLoginOpen,
+        nicknameDialogOpen,
+        setNicknameDialogOpen,
+    } = useAuth();
     const [registerOpen, setRegisterOpen] = useState(false);
 
     const handleSwitchToRegister = () => {
@@ -28,7 +36,15 @@ export function AuthButton() {
     }
 
     if (isAuthenticated) {
-        return <UserMenu />;
+        return (
+            <>
+                <UserMenu />
+                <NicknameDialog
+                    open={nicknameDialogOpen}
+                    onOpenChange={setNicknameDialogOpen}
+                />
+            </>
+        );
     }
 
     return (

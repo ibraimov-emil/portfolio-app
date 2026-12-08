@@ -297,9 +297,19 @@ def find_or_create_user(payload: dict):
         .first()
     )
     if account:
+        previous_username = account.username
         for key, value in fields.items():
             setattr(account, key, value)
-        account.save(update_fields=[*fields.keys(), "updated_at"])
+        # Keep a manually chosen nickname. Otherwise shadow the Telegram
+        # username so the profile shows something readable, including for
+        # accounts created before nicknames existed.
+        if not account.nickname or (
+            previous_username and account.nickname == previous_username
+        ):
+            account.nickname = fields["username"] or account.nickname
+        account.save(
+            update_fields=[*fields.keys(), "nickname", "updated_at"]
+        )
         _update_user_names(account.user, payload)
         return account.user, False
 
@@ -314,7 +324,10 @@ def find_or_create_user(payload: dict):
             else:
                 _update_user_names(user, payload)
             TelegramAccount.objects.create(
-                user=user, telegram_id=telegram_id, **fields
+                user=user,
+                telegram_id=telegram_id,
+                nickname=fields["username"],
+                **fields,
             )
         return user, True
     except IntegrityError:

@@ -5,6 +5,7 @@ import { getPythonApiBase } from "@/lib/python-api";
 export interface TelegramSessionUser {
     id: number;
     username: string;
+    nickname: string;
     email: string;
     first_name: string;
     last_name: string;
@@ -95,6 +96,20 @@ export const telegramAuthService = {
     getCsrfToken: async (): Promise<string> => {
         const { data } = await telegramApi.get<{ csrfToken: string }>("csrf/");
         return data.csrfToken;
+    },
+
+    updateNickname: async (
+        nickname: string,
+    ): Promise<TelegramSessionUser> => {
+        // Fetch a fresh token: logging in rotates the Django session key,
+        // which invalidates any CSRF token cached before auth.
+        const { data: csrf } = await telegramApi.get<{ csrfToken: string }>(
+            "csrf/",
+        );
+        const { data } = await telegramApi.patch<{
+            user: TelegramSessionUser;
+        }>("profile/", { nickname }, { headers: { "X-CSRFToken": csrf.csrfToken } });
+        return data.user;
     },
 
     logout: async (): Promise<void> => {

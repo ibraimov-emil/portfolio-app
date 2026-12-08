@@ -26,9 +26,14 @@ from .services import (
 
 def _user_payload(user) -> dict:
     account = getattr(user, "telegram_account", None)
+    if account:
+        nickname = account.nickname or account.username
+    else:
+        nickname = user.username
     return {
         "id": user.id,
         "username": user.username,
+        "nickname": nickname,
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
@@ -227,6 +232,40 @@ class PollLinkLoginView(APIView):
                     "created": created,
                 }
             )
+
+
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class ProfileView(APIView):
+    """Read/update the public nickname shown in the site profile."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"user": _user_payload(request.user)})
+
+    def patch(self, request):
+        account = getattr(request.user, "telegram_account", None)
+        if account is None:
+            return Response(
+                {"detail": "Nickname is only available for Telegram accounts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        nickname = " ".join(str(request.data.get("nickname") or "").split())
+        if not nickname:
+            return Response(
+                {"nickname": ["Nickname cannot be empty."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(nickname) > 64:
+            return Response(
+                {"nickname": ["Nickname must be 64 characters or fewer."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        account.nickname = nickname
+        account.save(update_fields=["nickname", "updated_at"])
+        return Response({"user": _user_payload(request.user)})
 
 
 class TelegramWebhookView(APIView):

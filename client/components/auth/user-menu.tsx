@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, User as UserIcon } from "lucide-react";
+import { LogOut, Pencil } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -14,7 +14,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/auth-context";
 
 export function UserMenu() {
-    const { user, logout } = useAuth();
+    const { user, logout, setNicknameDialogOpen } = useAuth();
 
     if (!user) return null;
 
@@ -46,6 +46,15 @@ export function UserMenu() {
                     </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                {user.source === "telegram" && (
+                    <DropdownMenuItem
+                        onClick={() => setNicknameDialogOpen(true)}
+                        className="cursor-pointer"
+                    >
+                        <Pencil className="mr-2 h-4 w-4" />
+                        <span>Edit nickname</span>
+                    </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={logout} className={`cursor-pointer`}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>

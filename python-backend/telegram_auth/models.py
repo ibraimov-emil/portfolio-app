@@ -13,6 +13,7 @@ class TelegramAccount(models.Model):
     )
     telegram_id = models.BigIntegerField(unique=True)
     username = models.CharField(max_length=64, blank=True)
+    nickname = models.CharField(max_length=64, blank=True)
     first_name = models.CharField(max_length=255, blank=True)
     last_name = models.CharField(max_length=255, blank=True)
     language_code = models.CharField(max_length=16, blank=True)

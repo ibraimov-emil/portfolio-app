@@ -18,9 +18,11 @@ import { isTokenExpired } from "@/lib/jwt";
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function mapTelegramUser(user: TelegramSessionUser): User {
+    const nickname = user.nickname || "";
     return {
         id: user.id,
-        username: user.username,
+        username: nickname || user.username,
+        nickname,
         email: user.email,
         provider: user.provider,
         confirmed: true,
@@ -37,11 +39,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [loginOpen, setLoginOpen] = useState(false);
+    const [nicknameDialogOpen, setNicknameDialogOpen] = useState(false);
     const userRef = useRef<User | null>(null);
     const telegramAuthPending = useRef(false);
     const { toast } = useToast();
 
     userRef.current = user;
+
+    // Telegram accounts may have no public username: ask for a nickname.
+    useEffect(() => {
+        if (user?.source === "telegram" && !user.nickname) {
+            setNicknameDialogOpen(true);
+        }
+    }, [user]);
 
     useEffect(() => {
         let cancelled = false;
@@ -256,6 +266,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(mapTelegramUser(telegramUser));
     };
 
+    const updateNickname = async (nickname: string) => {
+        try {
+            const telegramUser =
+                await telegramAuthService.updateNickname(nickname);
+            setUser(mapTelegramUser(telegramUser));
+            toast({
+                title: "Nickname updated",
+                description: "Your profile name has been saved.",
+            });
+        } catch (error: any) {
+            const message =
+                error.response?.data?.nickname?.[0] ||
+                error.response?.data?.detail ||
+                "Could not update nickname";
+            toast({
+                title: "Error",
+                description: message,
+                variant: "destructive",
+            });
+            throw error;
+        }
+    };
+
     const logout = async () => {
         try {
             await Promise.allSettled([
@@ -282,13 +315,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isLoading,
                 loginOpen,
                 isAuthenticated: !!user,
+                nicknameDialogOpen,
                 login,
                 register,
                 loginWithTelegramWidget,
                 loginWithTelegramWebApp,
                 refreshTelegramSession,
+                updateNickname,
                 logout,
-                setLoginOpen
+                setLoginOpen,
+                setNicknameDialogOpen,
             }}
         >
             {children}
