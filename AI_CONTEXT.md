@@ -200,7 +200,7 @@
 - [x] Кнопки: **▶️ проект** — старт, **⏹ Остановить** — стоп, **🔄 Обновить** — перерисовать сообщение, **▶️ Запустить снова** после стопа; всё привязано к Telegram-аккаунту, чужие проекты недоступны
 - [x] Start/Stop из веб-UI (`/api/tracker/time-entries/start|stop`) присылают уведомление в Telegram, если аккаунт привязан
 - [x] Часовое напоминание, пока таймер идёт (`last_reminder_at`, интервал 55 мин): endpoint `GET/POST /api/tracker/reminders/` + `manage.py send_tracker_reminders`; защищено `TRACKER_REMINDER_SECRET` / `CRON_SECRET`
-  - Планировщик (вне репозитория): вызывать endpoint раз в 15–60 мин с заголовком `X-Tracker-Reminder-Secret` (Vercel Cron на Pro, cron-job.org, GitHub Actions `schedule`, systemd timer для VPS). На Hobby-плане Vercel Cron ограничен разом в сутки, поэтому лучше внешний cron.
+  - Планировщик: готовый workflow `.github/workflows/tracker-reminders.yml` (раз в час; нужен GitHub secret `TRACKER_REMINDER_SECRET`, совпадающий с Vercel env). Альтернативы: Vercel Cron на Pro, cron-job.org, systemd timer. Endpoint принимает `X-Tracker-Reminder-Secret` или `Authorization: Bearer <secret>`.
 - [x] Отказ от напоминаний: кнопка **🔕 Не напоминать** и команда `/reminders on|off` (`TelegramAccount.tracker_reminders`)
 - [x] Env: `TRACKER_REMINDER_SECRET` (или `CRON_SECRET`), `TELEGRAM_WEBAPP_URL`; секрет напоминаний не попадает во фронтенд
 - [x] Тесты: webhook-команды, callback start/stop, уведомления из API, дедупликация напоминаний, авторизация endpoint'а
