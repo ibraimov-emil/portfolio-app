@@ -1,4 +1,23 @@
 import path from 'path';
+import dns from 'node:dns';
+import net from 'node:net';
+
+// Neon's host resolves to both IPv6 and IPv4 addresses. On networks without a
+// working IPv6 route, Node's default happy-eyeballs lookup stalls on the IPv6
+// addresses. `pg` builds a bare net.Socket, so it never falls back and Strapi
+// exits with an opaque `AggregateError`. Prefer IPv4 and disable auto-select
+// globally so every connection (Strapi, knex, pg) picks the reachable address.
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch {
+  // Older Node versions may not expose this helper.
+}
+try {
+  (net as typeof net & { setDefaultAutoSelectFamily?: (value: boolean) => void })
+    .setDefaultAutoSelectFamily?.(false);
+} catch {
+  // Not available before Node 20.
+}
 
 export default ({ env }) => {
   const databaseUrl = env('DATABASE_URL');
