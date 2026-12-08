@@ -248,9 +248,13 @@ function Shell() {
     );
 }
 
-export default function HpStoryBook() {
+export default function HpStoryBook({
+    storageKey,
+}: {
+    storageKey?: string;
+} = {}) {
     return (
-        <StorybookProvider>
+        <StorybookProvider storageKey={storageKey}>
             <Shell />
         </StorybookProvider>
     );

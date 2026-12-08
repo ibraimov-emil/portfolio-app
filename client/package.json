@@ -4,9 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "build": "npm run build-storybook && next build --turbopack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build --output-dir storybook-static --disable-telemetry && node scripts/copy-storybook.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -53,6 +55,9 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/addon-docs": "^11.0.3",
+    "@storybook/react-vite": "^11.0.3",
     "@types/node": "^20",
     "@types/qs": "^6.9.16",
     "@types/react": "npm:types-react@19.0.0-rc.1",
@@ -60,8 +65,10 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "postcss": "^8",
+    "storybook": "^11.0.3",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^7.3.8"
   },
   "overrides": {
     "@types/react": "npm:types-react@19.0.0-rc.1",

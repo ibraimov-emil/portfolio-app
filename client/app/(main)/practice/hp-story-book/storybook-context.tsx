@@ -115,7 +115,14 @@ function sanitize(raw: Partial<PersistedState> | null): PersistedState {
     };
 }
 
-export function StorybookProvider({ children }: { children: React.ReactNode }) {
+export function StorybookProvider({
+    children,
+    storageKey = STORAGE_KEY,
+}: {
+    children: React.ReactNode;
+    /** Allows isolated persistence in Storybook or tests. */
+    storageKey?: string;
+}) {
     const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
     const [hydrated, setHydrated] = useState(false);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -132,7 +139,7 @@ export function StorybookProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         try {
-            const raw = window.localStorage.getItem(STORAGE_KEY);
+            const raw = window.localStorage.getItem(storageKey);
             if (raw) {
                 setState(sanitize(JSON.parse(raw) as Partial<PersistedState>));
             }
@@ -140,16 +147,16 @@ export function StorybookProvider({ children }: { children: React.ReactNode }) {
             // Ignore broken or unavailable storage.
         }
         setHydrated(true);
-    }, []);
+    }, [storageKey]);
 
     useEffect(() => {
         if (!hydrated) return;
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            window.localStorage.setItem(storageKey, JSON.stringify(state));
         } catch {
             // Storage may be blocked in private mode.
         }
-    }, [state, hydrated]);
+    }, [state, hydrated, storageKey]);
 
     useEffect(() => {
         const pending = timers.current;
