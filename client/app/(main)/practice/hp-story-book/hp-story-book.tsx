@@ -84,7 +84,7 @@ function Shell() {
             <div className={styles.shell}>
                 <section className={styles.hero}>
                     <div className={styles.heroCrest}>
-                        <HouseCrest theme={theme} size={148} />
+                        <HouseCrest theme={theme} size={148} decorative />
                     </div>
                     <span className={styles.heroEyebrow}>
                         <Sparkles size={14} /> Интерактивная сказка
@@ -173,7 +173,7 @@ function Shell() {
                     <NavLink id="story-book" icon={BookOpen}>
                         История
                     </NavLink>
-                    <NavLink id="spells" icon={WandSparkles}>
+                    <NavLink id="spells" icon={Sparkles}>
                         Заклинания
                     </NavLink>
                     <NavLink id="wands" icon={WandSparkles}>
@@ -182,7 +182,7 @@ function Shell() {
                     <NavLink id="secrets" icon={Map}>
                         Секреты
                     </NavLink>
-                    <NavLink id="secrets" icon={Trophy}>
+                    <NavLink id="achievements" icon={Trophy}>
                         Достижения
                     </NavLink>
                 </nav>
@@ -221,7 +221,7 @@ function Shell() {
 
                 <footer className={styles.footer}>
                     <div className={styles.footerCrest}>
-                        <HouseCrest theme={theme} size={44} />
+                        <HouseCrest theme={theme} size={44} decorative />
                     </div>
                     <p>
                         Интерактивный лабораторный проект. Текст и сценарий написаны

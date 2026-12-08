@@ -188,7 +188,7 @@ export function SortingHat() {
                     <div className={styles.result} aria-live="polite">
                         <span className={styles.eyebrow}>Шляпа решила</span>
                         <div className={styles.resultCrest}>
-                            <HouseCrest theme={houseMeta.id} size={104} />
+                            <HouseCrest theme={houseMeta.id} size={104} decorative />
                         </div>
                         <h3 className={styles.resultName}>{houseMeta.name}</h3>
                         <p className={styles.resultTrait}>{houseMeta.trait}</p>

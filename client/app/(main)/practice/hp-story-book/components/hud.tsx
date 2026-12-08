@@ -32,7 +32,9 @@ export function Hud() {
                             title={`${house.name}: ${house.trait}`}
                         >
                             <HouseCrest theme={id} size={24} />
-                            <span className={styles.houseChipLabel}>{house.name}</span>
+                            <span className={styles.houseChipLabel} aria-hidden="true">
+                                {house.name}
+                            </span>
                         </button>
                     );
                 })}

@@ -20,9 +20,16 @@ interface HouseCrestProps {
     size?: number;
     className?: string;
     showName?: boolean;
+    decorative?: boolean;
 }
 
-export function HouseCrest({ theme, size = 96, className, showName = false }: HouseCrestProps) {
+export function HouseCrest({
+    theme,
+    size = 96,
+    className,
+    showName = false,
+    decorative = false,
+}: HouseCrestProps) {
     const meta = HOUSE_THEME[theme];
     const Icon = CREST_ICONS[meta.icon];
     const gradientId = `hp-crest-${theme}`;
@@ -31,6 +38,7 @@ export function HouseCrest({ theme, size = 96, className, showName = false }: Ho
         <span
             className={`${styles.crest} ${className ?? ""}`}
             style={{ width: size, height: size * 1.14 }}
+            aria-hidden={decorative ? "true" : undefined}
         >
             <svg viewBox="0 0 120 140" className={styles.crestSvg} aria-hidden="true">
                 <defs>
@@ -64,7 +72,7 @@ export function HouseCrest({ theme, size = 96, className, showName = false }: Ho
                 aria-hidden="true"
             />
             {showName ? <span className={styles.crestName}>{meta.name}</span> : null}
-            <span className={styles.srOnly}>{meta.name}</span>
+            {decorative ? null : <span className={styles.srOnly}>{meta.name}</span>}
         </span>
     );
 }

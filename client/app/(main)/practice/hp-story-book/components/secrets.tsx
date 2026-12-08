@@ -149,7 +149,7 @@ export function Secrets() {
                 </div>
             </div>
 
-            <div className={styles.achievements}>
+            <div className={styles.achievements} id="achievements">
                 <div className={styles.achievementsHead}>
                     <span className={styles.eyebrow}>
                         <Trophy size={14} /> Достижения

@@ -1770,6 +1770,7 @@
     border: 1px solid var(--hp-line);
     border-radius: 20px;
     background: rgba(0, 0, 0, 0.2);
+    scroll-margin-top: 6rem;
 }
 
 .achievementsHead {
@@ -2252,6 +2253,10 @@
     }
 
     .section {
+        scroll-margin-top: 9rem;
+    }
+
+    .achievements {
         scroll-margin-top: 9rem;
     }
 
