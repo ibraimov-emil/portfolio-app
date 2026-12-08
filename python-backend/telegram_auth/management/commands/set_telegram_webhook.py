@@ -60,7 +60,11 @@ class Command(BaseCommand):
             payload = {
                 "url": url,
                 "secret_token": secret,
-                "allowed_updates": ["message", "edited_message"],
+                "allowed_updates": [
+                    "message",
+                    "edited_message",
+                    "callback_query",
+                ],
             }
 
         request = urllib.request.Request(

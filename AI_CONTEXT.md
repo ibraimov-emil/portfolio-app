@@ -194,7 +194,17 @@
 
 **DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Весь сайт открывается как Telegram Mini App (публичные страницы + трекер), а на сайте работает вход через Telegram без пароля.
 
-**Позже (4b):** Telegram start/stop командами бота, CSV export, теги, связка «время на пост/фичу».
+**Трекер ↔ бот `@cv_emil_bot` (Фаза 4b):**
+- [x] Django-webhook бота обрабатывает `callback_query` (inline-кнопки) и команды трекера; отдельный Node-бот блога не затронут
+- [x] Команды `/start`, `/tracker`, `/status`, `/menu`, `/help` показывают панель: запущенный таймер (проект/задача, сколько идёт, время старта) или список проектов для запуска
+- [x] Кнопки: **▶️ проект** — старт, **⏹ Остановить** — стоп, **🔄 Обновить** — перерисовать сообщение, **▶️ Запустить снова** после стопа; всё привязано к Telegram-аккаунту, чужие проекты недоступны
+- [x] Start/Stop из веб-UI (`/api/tracker/time-entries/start|stop`) присылают уведомление в Telegram, если аккаунт привязан
+- [x] Часовое напоминание, пока таймер идёт (`last_reminder_at`, интервал 55 мин): endpoint `GET/POST /api/tracker/reminders/` + `manage.py send_tracker_reminders`; защищено `TRACKER_REMINDER_SECRET` / `CRON_SECRET`
+  - Планировщик (вне репозитория): вызывать endpoint раз в 15–60 мин с заголовком `X-Tracker-Reminder-Secret` (Vercel Cron на Pro, cron-job.org, GitHub Actions `schedule`, systemd timer для VPS). На Hobby-плане Vercel Cron ограничен разом в сутки, поэтому лучше внешний cron.
+- [x] Env: `TRACKER_REMINDER_SECRET` (или `CRON_SECRET`), `TELEGRAM_WEBAPP_URL`; секрет напоминаний не попадает во фронтенд
+- [x] Тесты: webhook-команды, callback start/stop, уведомления из API, дедупликация напоминаний, авторизация endpoint'а
+
+**Позже (4c):** CSV export, теги, связка «время на пост/фичу», кнопка смены проекта без остановки.
 
 ---
 

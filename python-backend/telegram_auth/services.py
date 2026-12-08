@@ -71,11 +71,58 @@ def _telegram_api(method: str, payload: dict) -> dict:
         return {"ok": False, "description": str(error)}
 
 
-def send_telegram_message(chat_id, text: str, reply_markup: dict | None = None) -> None:
-    payload = {"chat_id": chat_id, "text": text}
+def _message_payload(
+    text: str,
+    reply_markup: dict | None,
+    parse_mode: str | None,
+) -> dict:
+    payload = {"text": text}
     if reply_markup:
         payload["reply_markup"] = reply_markup
-    _telegram_api("sendMessage", payload)
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
+    return payload
+
+
+def send_telegram_message(
+    chat_id,
+    text: str,
+    reply_markup: dict | None = None,
+    parse_mode: str | None = None,
+) -> dict:
+    payload = {
+        "chat_id": chat_id,
+        **_message_payload(text, reply_markup, parse_mode),
+    }
+    return _telegram_api("sendMessage", payload)
+
+
+def edit_telegram_message(
+    chat_id,
+    message_id,
+    text: str,
+    reply_markup: dict | None = None,
+    parse_mode: str | None = None,
+) -> dict:
+    payload = {
+        "chat_id": chat_id,
+        "message_id": message_id,
+        **_message_payload(text, reply_markup, parse_mode),
+    }
+    return _telegram_api("editMessageText", payload)
+
+
+def answer_callback_query(
+    callback_query_id,
+    text: str = "",
+    show_alert: bool = False,
+) -> dict:
+    payload = {"callback_query_id": callback_query_id}
+    if text:
+        payload["text"] = text
+    if show_alert:
+        payload["show_alert"] = True
+    return _telegram_api("answerCallbackQuery", payload)
 
 
 def _check_auth_date(value, max_age: int | None = None) -> int:

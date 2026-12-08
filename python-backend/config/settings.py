@@ -154,6 +154,9 @@ TELEGRAM_WEBAPP_AUTH_MAX_AGE = int(
 TELEGRAM_LOGIN_LINK_MAX_AGE = int(os.getenv('TELEGRAM_LOGIN_LINK_MAX_AGE', '600'))
 TELEGRAM_WEBHOOK_SECRET = os.getenv('TELEGRAM_WEBHOOK_SECRET', '')
 TELEGRAM_WEBHOOK_URL = os.getenv('TELEGRAM_WEBHOOK_URL', '').rstrip('/')
+# Shared secret for the hourly tracker reminder endpoint.
+TRACKER_REMINDER_SECRET = os.getenv('TRACKER_REMINDER_SECRET', '')
+CRON_SECRET = os.getenv('CRON_SECRET', '')
 TELEGRAM_API_BASE = os.getenv('TELEGRAM_API_BASE', 'https://api.telegram.org').rstrip('/')
 
 REST_FRAMEWORK = {

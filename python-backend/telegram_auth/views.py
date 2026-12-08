@@ -230,7 +230,7 @@ class PollLinkLoginView(APIView):
 
 
 class TelegramWebhookView(APIView):
-    """Receive bot updates. Currently only handles website login links."""
+    """Receive bot updates: website login links and tracker controls."""
 
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
@@ -252,6 +252,14 @@ class TelegramWebhookView(APIView):
             )
 
         update = request.data if isinstance(request.data, dict) else {}
+
+        callback_query = update.get("callback_query")
+        if callback_query:
+            from tracker.telegram import handle_tracker_callback
+
+            handle_tracker_callback(callback_query)
+            return Response({"ok": True})
+
         message = update.get("message") or update.get("edited_message") or {}
         chat = message.get("chat") or {}
         from_user = message.get("from") or {}
@@ -261,24 +269,18 @@ class TelegramWebhookView(APIView):
         if chat.get("type") != "private":
             return Response({"ok": True})
 
-        if not text.startswith("/start"):
-            return Response({"ok": True})
-
         parts = text.split(maxsplit=1)
         payload = parts[1].strip() if len(parts) > 1 else ""
         token = (
             payload[len("login_") :]
-            if payload.startswith("login_")
+            if text.startswith("/start") and payload.startswith("login_")
             else ""
         )
 
         if not token:
-            if chat_id:
-                send_telegram_message(
-                    chat_id,
-                    "Этот бот используется для входа на сайт. "
-                    "Нажмите «Войти через Telegram» на сайте и откройте ссылку.",
-                )
+            from tracker.telegram import handle_tracker_message
+
+            handle_tracker_message(message)
             return Response({"ok": True})
 
         login_request = TelegramLoginRequest.objects.filter(token=token).first()

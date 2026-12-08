@@ -17,6 +17,7 @@ class TelegramAccount(models.Model):
     last_name = models.CharField(max_length=255, blank=True)
     language_code = models.CharField(max_length=16, blank=True)
     photo_url = models.URLField(max_length=500, blank=True)
+    tracker_reminders = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

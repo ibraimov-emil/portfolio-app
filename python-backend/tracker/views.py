@@ -1,5 +1,7 @@
+import hmac
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -130,6 +132,10 @@ class TimeEntryViewSet(
                 status=status.HTTP_409_CONFLICT,
             )
 
+        from .telegram import notify_timer_started
+
+        notify_timer_started(entry)
+
         return Response(
             self.get_serializer(entry).data,
             status=status.HTTP_201_CREATED,
@@ -146,6 +152,11 @@ class TimeEntryViewSet(
 
         entry.ended_at = timezone.now()
         entry.save(update_fields=["ended_at"])
+
+        from .telegram import notify_timer_stopped
+
+        notify_timer_stopped(entry)
+
         return Response(self.get_serializer(entry).data)
 
     @action(detail=False, methods=["get"])
@@ -201,3 +212,48 @@ class TimeEntryViewSet(
                 ),
             }
         )
+
+
+class TrackerRemindersView(APIView):
+    """Hourly bot reminders for running timers.
+
+    Protected with a shared secret so it can be called by Vercel Cron or any
+    external scheduler. Set ``TRACKER_REMINDER_SECRET`` (or ``CRON_SECRET``).
+    """
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def _allowed(self, request) -> bool:
+        expected = (
+            getattr(settings, "TRACKER_REMINDER_SECRET", "")
+            or getattr(settings, "CRON_SECRET", "")
+        )
+        if not expected:
+            return bool(settings.DEBUG)
+
+        provided = (
+            request.headers.get("X-Tracker-Reminder-Secret")
+            or request.query_params.get("secret")
+            or ""
+        )
+        authorization = request.headers.get("Authorization", "")
+        if not provided and authorization.startswith("Bearer "):
+            provided = authorization[len("Bearer ") :]
+        return hmac.compare_digest(provided, expected)
+
+    def _run(self, request):
+        if not self._allowed(request):
+            return Response(
+                {"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN
+            )
+        from .telegram import send_running_reminders
+
+        sent = send_running_reminders()
+        return Response({"ok": True, "sent": sent})
+
+    def get(self, request):
+        return self._run(request)
+
+    def post(self, request):
+        return self._run(request)

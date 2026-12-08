@@ -1,8 +1,16 @@
+from datetime import timedelta
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
+from django.test import override_settings
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from telegram_auth.models import TelegramAccount
+
 from .models import Project, Task, TimeEntry
+from .telegram import send_running_reminders
 
 
 class TrackerApiTests(APITestCase):
@@ -171,7 +179,8 @@ class TrackerApiTests(APITestCase):
             owner=self.user,
             project=self.project,
             task=self.task,
-            ended_at=self.task.created_at,
+            started_at=timezone.now() - timedelta(hours=1),
+            ended_at=timezone.now(),
         )
         response = self.client.delete(f"/api/tracker/projects/{self.project.id}/")
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
@@ -184,10 +193,251 @@ class TrackerApiTests(APITestCase):
             owner=self.user,
             project=self.project,
             task=self.task,
-            ended_at=self.task.created_at,
+            started_at=timezone.now() - timedelta(hours=1),
+            ended_at=timezone.now(),
         )
         response = self.client.delete(f"/api/tracker/tasks/{self.task.id}/")
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         entry.refresh_from_db()
         self.assertIsNone(entry.task)
         self.assertEqual(entry.project_id, self.project.id)
+
+BOT_TOKEN = "123456:tracker-test"
+WEBHOOK_SECRET = "tracker-webhook-secret"
+REMINDER_SECRET = "tracker-reminder-secret"
+
+
+@override_settings(
+    TELEGRAM_BOT_TOKEN=BOT_TOKEN,
+    TELEGRAM_WEBHOOK_SECRET=WEBHOOK_SECRET,
+    TELEGRAM_WEBAPP_URL="https://example.com",
+    TRACKER_REMINDER_SECRET=REMINDER_SECRET,
+)
+class TrackerTelegramTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="tg_user", password="secret")
+        self.account = TelegramAccount.objects.create(
+            user=self.user,
+            telegram_id=424242,
+        )
+        self.project = Project.objects.create(owner=self.user, name="Website")
+        self.chat_id = 424242
+
+    def _webhook(self, update, secret=WEBHOOK_SECRET):
+        return self.client.post(
+            "/api/auth/telegram/webhook/",
+            update,
+            format="json",
+            HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN=secret,
+        )
+
+    def _message_update(self, text, telegram_id=None):
+        telegram_id = telegram_id or self.chat_id
+        return {
+            "message": {
+                "chat": {"id": telegram_id, "type": "private"},
+                "from": {"id": telegram_id, "is_bot": False},
+                "text": text,
+            }
+        }
+
+    def _callback_update(self, data, telegram_id=None):
+        telegram_id = telegram_id or self.chat_id
+        return {
+            "callback_query": {
+                "id": "callback-1",
+                "from": {"id": telegram_id, "is_bot": False},
+                "data": data,
+                "message": {
+                    "message_id": 10,
+                    "chat": {"id": telegram_id, "type": "private"},
+                },
+            }
+        }
+
+    def test_webhook_rejects_bad_secret(self):
+        response = self._webhook(self._message_update("/tracker"), secret="nope")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_status_command_shows_running_timer(self):
+        TimeEntry.objects.create(owner=self.user, project=self.project)
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            response = self._webhook(self._message_update("/tracker"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        send.assert_called_once()
+        text = send.call_args.args[1]
+        keyboard = send.call_args.args[2]
+        self.assertIn("Трекер запущен", text)
+        self.assertIn("Website", text)
+        self.assertIn(
+            {"text": "⏹ Остановить", "callback_data": "trk:stop"},
+            keyboard["inline_keyboard"][0],
+        )
+
+    def test_status_command_lists_projects_when_idle(self):
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self._webhook(self._message_update("/start"))
+
+        keyboard = send.call_args.args[2]
+        self.assertEqual(
+            keyboard["inline_keyboard"][0][0]["callback_data"],
+            f"trk:start:{self.project.id}",
+        )
+
+    def test_stop_command_stops_timer(self):
+        entry = TimeEntry.objects.create(owner=self.user, project=self.project)
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self._webhook(self._message_update("/stop"))
+
+        entry.refresh_from_db()
+        self.assertIsNotNone(entry.ended_at)
+        self.assertIn("Трекер остановлен", send.call_args.args[1])
+
+    def test_unlinked_user_is_told_to_log_in(self):
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self._webhook(self._message_update("/tracker", telegram_id=555555))
+
+        self.assertIn("войди на сайт", send.call_args.args[1])
+
+    def test_callback_stop_stops_timer(self):
+        entry = TimeEntry.objects.create(owner=self.user, project=self.project)
+
+        with patch("tracker.telegram.answer_callback_query") as answer, patch(
+            "tracker.telegram.edit_telegram_message"
+        ) as edit:
+            response = self._webhook(self._callback_update("trk:stop"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        entry.refresh_from_db()
+        self.assertIsNotNone(entry.ended_at)
+        answer.assert_called_once()
+        self.assertEqual(answer.call_args.args[1], "Остановлено")
+        edit.assert_called_once()
+        self.assertIn("Трекер остановлен", edit.call_args.args[2])
+
+    def test_callback_start_project_starts_timer(self):
+        with patch("tracker.telegram.answer_callback_query") as answer, patch(
+            "tracker.telegram.edit_telegram_message"
+        ):
+            self._webhook(
+                self._callback_update(f"trk:start:{self.project.id}")
+            )
+
+        self.assertTrue(
+            TimeEntry.objects.filter(
+                owner=self.user, project=self.project, ended_at__isnull=True
+            ).exists()
+        )
+        self.assertIn("Запущено", answer.call_args.args[1])
+
+    def test_callback_for_unlinked_user_shows_alert(self):
+        with patch("tracker.telegram.answer_callback_query") as answer:
+            self._webhook(
+                self._callback_update("trk:stop", telegram_id=555555)
+            )
+
+        self.assertTrue(answer.call_args.kwargs.get("show_alert"))
+
+    def test_start_api_notifies_linked_user(self):
+        self.client.force_authenticate(self.user)
+
+        with patch("tracker.telegram.notify_timer_started") as notify:
+            response = self.client.post(
+                "/api/tracker/time-entries/start/",
+                {"project": self.project.id},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        notify.assert_called_once()
+
+    def test_stop_api_notifies_linked_user(self):
+        entry = TimeEntry.objects.create(owner=self.user, project=self.project)
+        self.client.force_authenticate(self.user)
+
+        with patch("tracker.telegram.notify_timer_stopped") as notify:
+            response = self.client.post("/api/tracker/time-entries/stop/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        entry.refresh_from_db()
+        self.assertIsNotNone(entry.ended_at)
+        notify.assert_called_once()
+
+    def test_reminders_are_sent_once_per_interval(self):
+        entry = TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            started_at=timezone.now() - timedelta(hours=2),
+        )
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self.assertEqual(send_running_reminders(), 1)
+            self.assertEqual(send_running_reminders(), 0)
+
+        entry.refresh_from_db()
+        self.assertIsNotNone(entry.last_reminder_at)
+        send.assert_called_once()
+
+    def test_reminders_skip_fresh_timer(self):
+        TimeEntry.objects.create(owner=self.user, project=self.project)
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self.assertEqual(send_running_reminders(), 0)
+
+        send.assert_not_called()
+
+    def test_callback_mute_disables_reminders(self):
+        with patch("tracker.telegram.answer_callback_query") as answer, patch(
+            "tracker.telegram.edit_telegram_message"
+        ):
+            self._webhook(self._callback_update("trk:mute"))
+
+        self.account.refresh_from_db()
+        self.assertFalse(self.account.tracker_reminders)
+        self.assertIn("выключены", answer.call_args.args[1])
+
+    def test_reminders_command_toggles(self):
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self._webhook(self._message_update("/reminders off"))
+
+        self.account.refresh_from_db()
+        self.assertFalse(self.account.tracker_reminders)
+        self.assertIn("выключены", send.call_args.args[1])
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self._webhook(self._message_update("/reminders on"))
+
+        self.account.refresh_from_db()
+        self.assertTrue(self.account.tracker_reminders)
+        self.assertIn("включены", send.call_args.args[1])
+
+    def test_reminders_skip_when_opted_out(self):
+        self.account.tracker_reminders = False
+        self.account.save(update_fields=["tracker_reminders"])
+        TimeEntry.objects.create(
+            owner=self.user,
+            project=self.project,
+            started_at=timezone.now() - timedelta(hours=2),
+        )
+
+        with patch("tracker.telegram.send_telegram_message") as send:
+            self.assertEqual(send_running_reminders(), 0)
+
+        send.assert_not_called()
+
+    def test_reminder_endpoint_requires_secret(self):
+        response = self.client.get("/api/tracker/reminders/")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+        with patch("tracker.telegram.send_running_reminders", return_value=0) as run:
+            response = self.client.get(
+                "/api/tracker/reminders/",
+                HTTP_X_TRACKER_REMINDER_SECRET=REMINDER_SECRET,
+            )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["sent"], 0)
+        run.assert_called_once()
