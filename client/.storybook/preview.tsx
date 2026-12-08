@@ -24,10 +24,13 @@ const withTheme: Decorator = (Story, context) => {
     const theme = (context.globals.house as ThemeId | undefined) ?? "hogwarts";
     const wand = WANDS_BY_ID[(context.globals.wand as WandId | undefined) ?? "holly"];
     const house = HOUSES.find((item) => item.id === (theme as HouseId | string));
+    const isDocs = context.viewMode === "docs";
 
     const frameStyle = {
         "--wand-cursor": wand?.cursor ?? "auto",
+        minHeight: isDocs ? "auto" : "100vh",
         paddingTop: "2.5rem",
+        paddingBottom: isDocs ? "2.5rem" : undefined,
         paddingInline: "clamp(1rem, 4vw, 3rem)",
     } as CSSProperties;
 
@@ -37,7 +40,7 @@ const withTheme: Decorator = (Story, context) => {
                 <ResetStoryStorage />
                 <Story />
             </StorybookProvider>
-            {house ? (
+            {house && !isDocs ? (
                 <p
                     style={{
                         position: "fixed",
