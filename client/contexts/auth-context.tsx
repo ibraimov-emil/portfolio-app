@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type {
     AuthContextType,
     LoginCredentials,
+    ProfileUpdate,
     RegisterCredentials,
     User,
 } from "@/types/auth";
@@ -23,6 +24,11 @@ function mapTelegramUser(user: TelegramSessionUser): User {
         id: user.id,
         username: nickname || user.username,
         nickname,
+        name: user.name || nickname || user.username,
+        bio: user.bio || "",
+        telegramUsername: user.telegram_username || "",
+        avatarUrl: user.avatar_url || user.photo_url || "",
+        hasCustomAvatar: Boolean(user.has_custom_avatar),
         email: user.email,
         provider: user.provider,
         confirmed: true,
@@ -266,20 +272,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(mapTelegramUser(telegramUser));
     };
 
-    const updateNickname = async (nickname: string) => {
+    const updateProfile = async (payload: ProfileUpdate) => {
         try {
             const telegramUser =
-                await telegramAuthService.updateNickname(nickname);
+                await telegramAuthService.updateProfile(payload);
             setUser(mapTelegramUser(telegramUser));
             toast({
-                title: "Nickname updated",
-                description: "Your profile name has been saved.",
+                title: "Profile updated",
+                description: "Your changes have been saved.",
             });
         } catch (error: any) {
             const message =
                 error.response?.data?.nickname?.[0] ||
+                error.response?.data?.bio?.[0] ||
+                error.response?.data?.avatar?.[0] ||
                 error.response?.data?.detail ||
-                "Could not update nickname";
+                "Could not update profile";
             toast({
                 title: "Error",
                 description: message,
@@ -287,6 +295,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             });
             throw error;
         }
+    };
+
+    const updateNickname = async (nickname: string) => {
+        await updateProfile({ nickname });
     };
 
     const logout = async () => {
@@ -321,6 +333,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 loginWithTelegramWidget,
                 loginWithTelegramWebApp,
                 refreshTelegramSession,
+                updateProfile,
                 updateNickname,
                 logout,
                 setLoginOpen,

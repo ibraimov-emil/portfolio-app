@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import hmac
 import json
@@ -18,6 +19,12 @@ from .services import TelegramAuthError, validate_init_data
 
 BOT_TOKEN = "123456:test-token"
 BOT_USERNAME = "test_blog_bot"
+
+PNG_1PX = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGA"
+    "hKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def sign_init_data(
@@ -129,6 +136,12 @@ class TelegramAuthTests(APITestCase):
         self.assertEqual(account.username, "emil_test")
         self.assertEqual(account.nickname, "emil_test")
         self.assertEqual(response.data["user"]["nickname"], "emil_test")
+        self.assertEqual(response.data["user"]["name"], "Emil Test")
+        self.assertEqual(
+            response.data["user"]["telegram_username"], "emil_test"
+        )
+        self.assertEqual(response.data["user"]["bio"], "")
+        self.assertFalse(response.data["user"]["has_custom_avatar"])
         self.assertFalse(account.user.has_usable_password())
 
         me = self.client.get("/api/auth/me/")
@@ -256,6 +269,144 @@ class TelegramAuthTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_profile_returns_name_bio_and_avatar(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        account.bio = "Frontend developer"
+        account.avatar = PNG_1PX
+        account.save(update_fields=["bio", "avatar"])
+
+        response = self.client.get("/api/auth/profile/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        user = response.data["user"]
+        self.assertEqual(user["name"], "Emil Test")
+        self.assertEqual(user["telegram_username"], "emil_test")
+        self.assertEqual(user["bio"], "Frontend developer")
+        self.assertEqual(user["avatar_url"], PNG_1PX)
+        self.assertTrue(user["has_custom_avatar"])
+
+    def test_profile_updates_bio_and_avatar(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {
+                "nickname": "Emil",
+                "bio": "  Frontend   developer  ",
+                "avatar": PNG_1PX,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        user = response.data["user"]
+        self.assertEqual(user["nickname"], "Emil")
+        self.assertEqual(user["bio"], "Frontend   developer")
+        self.assertEqual(user["avatar_url"], PNG_1PX)
+        self.assertTrue(user["has_custom_avatar"])
+
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        self.assertEqual(account.bio, "Frontend   developer")
+        self.assertEqual(account.avatar, PNG_1PX)
+
+    def test_profile_can_remove_custom_avatar(self):
+        account = TelegramAccount.objects.create(
+            user=get_user_model().objects.create_user(
+                username="tg_avatar", password="secret"
+            ),
+            telegram_id=777001,
+            username="avatar_user",
+            avatar=PNG_1PX,
+            photo_url="https://example.com/telegram.jpg",
+        )
+        self.client.force_authenticate(account.user)
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"avatar": ""},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["user"]["has_custom_avatar"])
+        self.assertEqual(
+            response.data["user"]["avatar_url"],
+            "https://example.com/telegram.jpg",
+        )
+        account.refresh_from_db()
+        self.assertEqual(account.avatar, "")
+
+    def test_profile_rejects_non_image_avatar(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"avatar": "data:text/plain;base64,aGVsbG8="},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("avatar", response.data)
+
+    def test_profile_rejects_fake_png_avatar(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"avatar": "data:image/png;base64,aGVsbG8="},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("avatar", response.data)
+
+    def test_profile_rejects_oversized_avatar(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+        raw = b"\x89PNG\r\n\x1a\n" + b"0" * (300 * 1024)
+        oversized = "data:image/png;base64," + base64.b64encode(raw).decode()
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"avatar": oversized},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("avatar", response.data)
+
+    def test_profile_rejects_long_bio(self):
+        self.client.post(
+            "/api/auth/telegram/webapp/",
+            HTTP_X_TELEGRAM_INIT_DATA=sign_init_data(self.user),
+        )
+
+        response = self.client.patch(
+            "/api/auth/profile/",
+            {"bio": "x" * 501},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("bio", response.data)
+        account = TelegramAccount.objects.get(telegram_id=self.user["id"])
+        self.assertEqual(account.bio, "")
 
     def test_webapp_rejects_invalid_signature(self):
         init_data = sign_init_data(self.user).replace("hash=", "hash=00")

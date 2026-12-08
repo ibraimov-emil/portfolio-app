@@ -1,14 +1,20 @@
 import axios from "axios";
 
 import { getPythonApiBase } from "@/lib/python-api";
+import type { ProfileUpdate } from "@/types/auth";
 
 export interface TelegramSessionUser {
     id: number;
     username: string;
     nickname: string;
+    name: string;
     email: string;
     first_name: string;
     last_name: string;
+    bio: string;
+    telegram_username: string;
+    avatar_url: string;
+    has_custom_avatar: boolean;
     provider: "telegram" | "django";
     telegram_id: number | null;
     photo_url: string;
@@ -98,8 +104,8 @@ export const telegramAuthService = {
         return data.csrfToken;
     },
 
-    updateNickname: async (
-        nickname: string,
+    updateProfile: async (
+        payload: ProfileUpdate,
     ): Promise<TelegramSessionUser> => {
         // Fetch a fresh token: logging in rotates the Django session key,
         // which invalidates any CSRF token cached before auth.
@@ -108,9 +114,16 @@ export const telegramAuthService = {
         );
         const { data } = await telegramApi.patch<{
             user: TelegramSessionUser;
-        }>("profile/", { nickname }, { headers: { "X-CSRFToken": csrf.csrfToken } });
+        }>("profile/", payload, {
+            headers: { "X-CSRFToken": csrf.csrfToken },
+        });
         return data.user;
     },
+
+    updateNickname: async (
+        nickname: string,
+    ): Promise<TelegramSessionUser> =>
+        telegramAuthService.updateProfile({ nickname }),
 
     logout: async (): Promise<void> => {
         await telegramApi.post("logout/");

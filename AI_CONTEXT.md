@@ -191,6 +191,7 @@
 - [x] Ошибки: домен не привязан, устаревший `auth_date`, неверная подпись, пользователь заблокирован — понятные сообщения без утечки деталей
 - [x] Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LOGIN_BOT_USERNAME`, `TELEGRAM_WEBAPP_URL`, `TELEGRAM_AUTH_MAX_AGE`, `SITE_ORIGIN`; секреты только на backend
 - [x] Ник в профиле: при входе через Telegram в `TelegramAccount.nickname` записывается Telegram `username`; если его нет — при входе показывается диалог «Choose a nickname» (и всегда доступен пункт **Edit nickname** в меню); ник меняется через `PATCH /api/auth/profile/` (только для Telegram-аккаунтов, trim + лимит 64)
+- [x] Страница `/profile`: имя из Telegram (`first_name` + `last_name`, только чтение), Telegram-username `@...`, ник, фото и bio; фото сжимается в браузере до 256×256 JPEG и хранится как data URL в `TelegramAccount.avatar` (файловая система Vercel эфемерна), bio — до 500 символов; в меню профиля добавлен пункт **Profile**, аватар показывается в меню и на странице
 - [ ] Проверка: вход с сайта в обычном браузере и из Telegram WebView; после входа `/tools/tracker` доступен, без входа — 401/redirect на `/login` — локально проверены обычный браузер и симуляция `initData`, реальный WebView ждёт HTTPS
 
 **DoD:** можно завести проект, стартовать задачу, остановить, увидеть сумму времени. Весь сайт открывается как Telegram Mini App (публичные страницы + трекер), а на сайте работает вход через Telegram без пароля.

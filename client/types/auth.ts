@@ -2,6 +2,11 @@ export interface User {
     id: number;
     username: string;
     nickname?: string;
+    name?: string;
+    bio?: string;
+    telegramUsername?: string;
+    avatarUrl?: string;
+    hasCustomAvatar?: boolean;
     email: string;
     provider: string;
     confirmed: boolean;
@@ -11,6 +16,12 @@ export interface User {
     telegramId?: number | null;
     photoUrl?: string;
     source?: "strapi" | "telegram";
+}
+
+export interface ProfileUpdate {
+    nickname?: string;
+    bio?: string;
+    avatar?: string | null;
 }
 
 export interface AuthResponse {
@@ -40,6 +51,7 @@ export interface AuthContextType {
     loginWithTelegramWidget: (payload: Record<string, string>) => Promise<void>;
     loginWithTelegramWebApp: () => Promise<void>;
     refreshTelegramSession: () => Promise<void>;
+    updateProfile: (payload: ProfileUpdate) => Promise<void>;
     updateNickname: (nickname: string) => Promise<void>;
     logout: () => Promise<void>;
     setLoginOpen: (value: boolean) => void;

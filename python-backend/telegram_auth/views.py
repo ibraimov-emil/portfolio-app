@@ -1,3 +1,5 @@
+import base64
+import binascii
 import hmac
 import secrets
 from datetime import timedelta
@@ -24,19 +26,81 @@ from .services import (
 )
 
 
+AVATAR_MAX_BYTES = 300 * 1024
+AVATAR_TYPES = {
+    "image/jpeg": "jpeg",
+    "image/jpg": "jpeg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+
+def _clean_avatar(value):
+    """Validate and normalise an image data URL produced by the client."""
+    if value in (None, ""):
+        return ""
+    if not isinstance(value, str):
+        raise ValueError("Avatar must be an image data URL.")
+
+    header, separator, payload = value.partition(",")
+    if (
+        not separator
+        or not header.startswith("data:image/")
+        or not header.endswith(";base64")
+    ):
+        raise ValueError("Avatar must be an image data URL.")
+
+    mime = header[len("data:") : -len(";base64")].lower()
+    if mime not in AVATAR_TYPES:
+        raise ValueError("Avatar must be a JPEG, PNG, or WebP image.")
+
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("Avatar image is not valid base64.")
+    if not raw:
+        raise ValueError("Avatar image is empty.")
+    if len(raw) > AVATAR_MAX_BYTES:
+        raise ValueError("Avatar image is too large (300 KB max).")
+
+    kind = AVATAR_TYPES[mime]
+    if kind == "jpeg" and not raw.startswith(b"\xff\xd8\xff"):
+        raise ValueError("Avatar image is not a valid JPEG.")
+    if kind == "png" and not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Avatar image is not a valid PNG.")
+    if kind == "webp" and not (
+        raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+    ):
+        raise ValueError("Avatar image is not a valid WebP.")
+
+    return f"data:image/{kind};base64,{payload}"
+
+
 def _user_payload(user) -> dict:
     account = getattr(user, "telegram_account", None)
     if account:
         nickname = account.nickname or account.username
+        avatar_url = account.avatar or account.photo_url
     else:
         nickname = user.username
+        avatar_url = ""
+
+    name = f"{user.first_name} {user.last_name}".strip()
+    if not name:
+        name = nickname or user.username
+
     return {
         "id": user.id,
         "username": user.username,
         "nickname": nickname,
+        "name": name,
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
+        "bio": account.bio if account else "",
+        "telegram_username": account.username if account else "",
+        "avatar_url": avatar_url,
+        "has_custom_avatar": bool(account and account.avatar),
         "provider": "telegram" if account else "django",
         "telegram_id": account.telegram_id if account else None,
         "photo_url": account.photo_url if account else "",
@@ -236,7 +300,7 @@ class PollLinkLoginView(APIView):
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class ProfileView(APIView):
-    """Read/update the public nickname shown in the site profile."""
+    """Read/update the public profile fields of a Telegram account."""
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -247,24 +311,56 @@ class ProfileView(APIView):
         account = getattr(request.user, "telegram_account", None)
         if account is None:
             return Response(
-                {"detail": "Nickname is only available for Telegram accounts."},
+                {
+                    "detail": (
+                        "Profile editing is only available for Telegram "
+                        "accounts."
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        nickname = " ".join(str(request.data.get("nickname") or "").split())
-        if not nickname:
-            return Response(
-                {"nickname": ["Nickname cannot be empty."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if len(nickname) > 64:
-            return Response(
-                {"nickname": ["Nickname must be 64 characters or fewer."]},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        changed = []
 
-        account.nickname = nickname
-        account.save(update_fields=["nickname", "updated_at"])
+        if "nickname" in request.data:
+            nickname = " ".join(
+                str(request.data.get("nickname") or "").split()
+            )
+            if not nickname:
+                return Response(
+                    {"nickname": ["Nickname cannot be empty."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if len(nickname) > 64:
+                return Response(
+                    {"nickname": ["Nickname must be 64 characters or fewer."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            account.nickname = nickname
+            changed.append("nickname")
+
+        if "bio" in request.data:
+            bio = str(request.data.get("bio") or "").strip()
+            if len(bio) > 500:
+                return Response(
+                    {"bio": ["Bio must be 500 characters or fewer."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            account.bio = bio
+            changed.append("bio")
+
+        if "avatar" in request.data:
+            try:
+                account.avatar = _clean_avatar(request.data.get("avatar"))
+            except ValueError as error:
+                return Response(
+                    {"avatar": [str(error)]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            changed.append("avatar")
+
+        if changed:
+            account.save(update_fields=[*changed, "updated_at"])
         return Response({"user": _user_payload(request.user)})
 
 
