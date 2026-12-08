@@ -147,6 +147,7 @@
 - [x] `automation/n8n/blog-autopost.workflow.json`: Schedule → последние published-посты → промпт → AI → Strapi `pending_review` → Telegram
 - [x] AI-провайдер: OpenRouter (`https://openrouter.ai/api/v1/chat/completions`, модель `openai/gpt-4.1-mini`); поддерживается любой OpenAI-compatible endpoint (`AI_CHAT_URL`, `AI_MODEL`, `AI_API_KEY`)
 - [x] Промпт: темы `BLOG_TOPICS`, опциональный `BLOG_SOURCE_TEXT` для сокращения, язык, тон, длина, контекст автора, запрет выдуманных фактов
+- [x] Стиль: без длинных тире (`—`, `–`) и типичных AI-клише; `Parse AI post` дополнительно заменяет em/en dash на обычный дефис в title/excerpt/body
 - [x] Дедупликация: последние 10 заголовков в промпте + суффикс к занятому slug
 - [x] Расписание по умолчанию: понедельник 10:00 (`0 10 * * 1`), меняется в Schedule Trigger
 - [x] Secrets только в env n8n
