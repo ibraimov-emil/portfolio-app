@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
     Anchor,
     Check,
+    ChevronLeft,
     ChevronRight,
     Compass,
     Coins,
@@ -114,6 +115,262 @@ function scrollToId(id: string) {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Cursor and helmsman                                                       */
+/* -------------------------------------------------------------------------- */
+
+type CursorMode = "compass" | "cutlass";
+
+const CURSOR_KEY = "potc:cursor:v1";
+
+function CursorSwitch({
+    value,
+    onChange,
+}: {
+    value: CursorMode;
+    onChange: (mode: CursorMode) => void;
+}) {
+    return (
+        <div className={styles.cursorSwitch} role="group" aria-label="Вид курсора">
+            <span className={styles.cursorLabel}>Курсор</span>
+            <button
+                type="button"
+                data-active={value === "compass"}
+                aria-pressed={value === "compass"}
+                onClick={() => onChange("compass")}
+                title="Компас Джека"
+            >
+                <Compass size={15} />
+                <span>Компас Джека</span>
+            </button>
+            <button
+                type="button"
+                data-active={value === "cutlass"}
+                aria-pressed={value === "cutlass"}
+                onClick={() => onChange("cutlass")}
+                title="Пиратские сабли"
+            >
+                <Sword size={15} />
+                <span>Сабли</span>
+            </button>
+        </div>
+    );
+}
+
+const COMPASS_POINTS = [
+    "норд",
+    "норд-норд-ост",
+    "норд-ост",
+    "ост-норд-ост",
+    "ост",
+    "ост-зюйд-ост",
+    "зюйд-ост",
+    "зюйд-зюйд-ост",
+    "зюйд",
+    "зюйд-зюйд-вест",
+    "зюйд-вест",
+    "вест-зюйд-вест",
+    "вест",
+    "вест-норд-вест",
+    "норд-вест",
+    "норд-норд-вест",
+];
+
+function norm360(value: number) {
+    return ((value % 360) + 360) % 360;
+}
+
+function WheelSvg() {
+    return (
+        <svg viewBox="0 0 400 400" className={styles.wheelSvg} aria-hidden>
+            <defs>
+                <radialGradient id="potcWheelWood" cx="38%" cy="28%" r="78%">
+                    <stop offset="0" stopColor="#8d6038" />
+                    <stop offset="0.42" stopColor="#5c3b23" />
+                    <stop offset="0.78" stopColor="#382315" />
+                    <stop offset="1" stopColor="#1d120a" />
+                </radialGradient>
+                <linearGradient id="potcWheelBrass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#ead39a" />
+                    <stop offset="0.32" stopColor="#c2a05f" />
+                    <stop offset="0.62" stopColor="#7d5a30" />
+                    <stop offset="0.84" stopColor="#b08a52" />
+                    <stop offset="1" stopColor="#e2c78d" />
+                </linearGradient>
+            </defs>
+
+            <circle cx="200" cy="200" r="190" fill="none" stroke="url(#potcWheelBrass)" strokeWidth="6" opacity="0.85" />
+            <circle cx="200" cy="200" r="174" fill="none" stroke="#24160d" strokeWidth="13" />
+            <circle cx="200" cy="200" r="154" fill="none" stroke="url(#potcWheelWood)" strokeWidth="18" />
+            <circle cx="200" cy="200" r="154" fill="none" stroke="url(#potcWheelBrass)" strokeWidth="1.2" opacity="0.65" />
+            <circle cx="200" cy="200" r="142" fill="none" stroke="#120b06" strokeWidth="2" opacity="0.8" />
+
+            {Array.from({ length: 8 }, (_, index) => index * 45).map((angle) => (
+                <g key={angle} transform={`rotate(${angle} 200 200)`}>
+                    <rect x="193" y="34" width="14" height="166" rx="5" fill="url(#potcWheelWood)" stroke="#1d120a" strokeWidth="1.2" />
+                    <rect x="197" y="40" width="4" height="150" fill="#d7ad72" opacity="0.16" />
+                    <rect x="190" y="18" width="20" height="36" rx="8" fill="url(#potcWheelBrass)" stroke="#4e3720" strokeWidth="1.2" />
+                    <circle cx="200" cy="19" r="4.5" fill="#ead39a" opacity="0.85" />
+                </g>
+            ))}
+
+            <circle cx="200" cy="200" r="78" fill="#1a1009" stroke="url(#potcWheelBrass)" strokeWidth="9" />
+            <circle cx="200" cy="200" r="58" fill="url(#potcWheelWood)" stroke="#3a2414" strokeWidth="2" />
+            <circle cx="200" cy="200" r="30" fill="url(#potcWheelBrass)" stroke="#4e3720" strokeWidth="2" />
+            <path d="M186 200h28M200 186v28" stroke="#3a2414" strokeWidth="2" opacity="0.6" />
+            <circle cx="200" cy="200" r="9" fill="#24160d" />
+            <circle cx="200" cy="200" r="3.5" fill="#ead39a" opacity="0.7" />
+        </svg>
+    );
+}
+
+function WheelSection() {
+    const [rotation, setRotation] = useState(-45);
+    const [dragging, setDragging] = useState(false);
+    const dialRef = useRef<HTMLDivElement>(null);
+    const dragRef = useRef<{ startAngle: number; startRotation: number } | null>(null);
+
+    const bearing = norm360(Math.round(rotation / 15) * 15);
+    const point = COMPASS_POINTS[Math.round(bearing / 22.5) % 16];
+
+    const pointerAngle = (clientX: number, clientY: number) => {
+        const el = dialRef.current;
+        if (!el) {
+            return 0;
+        }
+        const rect = el.getBoundingClientRect();
+        const x = clientX - (rect.left + rect.width / 2);
+        const y = clientY - (rect.top + rect.height / 2);
+        return (Math.atan2(y, x) * 180) / Math.PI;
+    };
+
+    const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragRef.current = {
+            startAngle: pointerAngle(event.clientX, event.clientY),
+            startRotation: rotation,
+        };
+        setDragging(true);
+    };
+
+    const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (!dragRef.current) {
+            return;
+        }
+        const delta =
+            ((pointerAngle(event.clientX, event.clientY) -
+                dragRef.current.startAngle +
+                540) %
+                360) -
+            180;
+        setRotation(dragRef.current.startRotation + delta);
+    };
+
+    const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+        if (!dragRef.current) {
+            return;
+        }
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+        dragRef.current = null;
+        setDragging(false);
+        setRotation((value) => Math.round(value / 15) * 15);
+        playSfx("click");
+    };
+
+    const nudge = (delta: number) => {
+        setRotation((value) => value + delta);
+        playSfx("click");
+    };
+
+    const resetCourse = () => {
+        setRotation(0);
+        playSfx("click");
+    };
+
+    const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+            event.preventDefault();
+            nudge(-15);
+        } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+            event.preventDefault();
+            nudge(15);
+        } else if (event.key === "Home") {
+            event.preventDefault();
+            resetCourse();
+        }
+    };
+
+    return (
+        <section className={styles.wheelSection} id="potc-wheel" aria-labelledby="potc-wheel-title">
+            <div className={styles.wheelCopy}>
+                <span className={styles.eyebrow}>
+                    <Compass size={14} /> Штурманская
+                </span>
+                <h2 className={styles.sectionTitle} id="potc-wheel-title">
+                    Возьмите курс
+                </h2>
+                <p className={styles.sectionLead}>
+                    Колесо «Жемчужины» тяжёлое, как сама судьба. Поверните его вручную
+                    или отдайте приказ рулевому. Маршрут от этого не изменится,
+                    но море любит тех, кто держится за штурвал.
+                </p>
+
+                <div className={styles.wheelReadout} aria-live="polite">
+                    <span className={styles.microLabel}>Пеленг</span>
+                    <strong>{String(bearing).padStart(3, "0")}°</strong>
+                    <span>{point}</span>
+                </div>
+
+                <div className={styles.wheelButtons}>
+                    <button type="button" className={styles.button} onClick={() => nudge(-15)}>
+                        <ChevronLeft size={15} /> Лево руля
+                    </button>
+                    <button type="button" className={styles.button} data-variant="ghost" onClick={resetCourse}>
+                        Прямо
+                    </button>
+                    <button type="button" className={styles.button} onClick={() => nudge(15)}>
+                        Право руля <ChevronRight size={15} />
+                    </button>
+                </div>
+                <p className={styles.hintLine}>
+                    Тяните колесо мышью, пальцем или вращайте стрелками. Home возвращает на норд.
+                </p>
+            </div>
+
+            <div className={styles.wheelStage}>
+                <div
+                    ref={dialRef}
+                    className={styles.wheelDial}
+                    data-dragging={dragging}
+                    role="slider"
+                    tabIndex={0}
+                    aria-label="Штурвал"
+                    aria-valuemin={0}
+                    aria-valuemax={359}
+                    aria-valuenow={bearing}
+                    aria-valuetext={`${bearing} градусов, ${point}`}
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={endDrag}
+                    onPointerCancel={endDrag}
+                    onKeyDown={onKeyDown}
+                >
+                    <span className={styles.wheelRing} aria-hidden />
+                    <div
+                        className={styles.wheelTurn}
+                        style={{ transform: `rotate(${rotation}deg)` }}
+                    >
+                        <WheelSvg />
+                    </div>
+                </div>
+                <span className={styles.wheelCaption}>«Чёрная жемчужина» · штурвал</span>
+            </div>
+        </section>
+    );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Hero                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -131,29 +388,46 @@ function HeroShip() {
         <svg viewBox="0 0 520 320" className={styles.heroShipSvg} aria-hidden>
             <path
                 d="M52 244c52 30 128 42 208 42 86 0 152-12 208-42l-22 32c-48 24-120 34-186 34-62 0-128-10-176-34z"
-                fill="#041319"
-                stroke="rgba(201,162,74,.16)"
+                fill="#0a0a07"
+                stroke="rgba(176,138,82,.2)"
                 strokeWidth="1.5"
             />
-            <path d="M104 240h316l-22 30H130z" fill="#0a2b2f" />
-            <path d="M118 244h288" stroke="rgba(232,207,140,.32)" strokeWidth="2" />
-            <path d="M258 58v182" stroke="#04161a" strokeWidth="8" />
-            <path d="M188 100v140" stroke="#04161a" strokeWidth="6" />
-            <path d="M330 112v128" stroke="#04161a" strokeWidth="6" />
-            <path d="M258 64c34 18 54 42 54 76-20-8-38-14-54-14z" fill="#0c3438" stroke="rgba(232,207,140,.18)" strokeWidth="1.5" />
-            <path d="M188 108c30 12 46 34 46 64-18-7-32-12-46-12z" fill="#0c3438" stroke="rgba(232,207,140,.18)" strokeWidth="1.5" />
-            <path d="M330 120c-26 12-40 32-40 60 15-6 28-10 40-10z" fill="#0c3438" stroke="rgba(232,207,140,.18)" strokeWidth="1.5" />
-            <path d="M258 60l46-28-10 28z" fill="#04161a" />
-            <circle cx="288" cy="252" r="2.6" fill="#e8cf8c" opacity=".85" />
-            <circle cx="330" cy="250" r="2.2" fill="#e8cf8c" opacity=".7" />
-            <circle cx="214" cy="252" r="2" fill="#e8cf8c" opacity=".6" />
+            <path d="M104 240h316l-22 30H130z" fill="#241f17" />
+            <path d="M118 244h288" stroke="rgba(225,198,142,.32)" strokeWidth="2" />
+            <path
+                d="M258 58v182M188 100v140M330 112v128"
+                stroke="#332a1d"
+                strokeWidth="6"
+                strokeLinecap="round"
+            />
+            <path
+                d="M258 58v182M188 100v140M330 112v128"
+                stroke="rgba(225,198,142,.16)"
+                strokeWidth="1.2"
+            />
+            <path
+                d="M258 60L118 242M258 60l178 182M188 104L108 240M330 116l82 124"
+                fill="none"
+                stroke="rgba(225,198,142,.14)"
+                strokeWidth="1"
+            />
+            <path d="M232 70h56M162 110h56M304 122h56" stroke="rgba(225,198,142,.3)" strokeWidth="2" />
+            <path d="M240 148h42M170 178h42M312 186h42" stroke="rgba(176,138,82,.34)" strokeWidth="1.6" />
+            <path d="M258 64c34 18 54 42 54 76-20-8-38-14-54-14z" fill="#4a4231" stroke="rgba(225,198,142,.2)" strokeWidth="1.5" />
+            <path d="M188 108c30 12 46 34 46 64-18-7-32-12-46-12z" fill="#4a4231" stroke="rgba(225,198,142,.2)" strokeWidth="1.5" />
+            <path d="M330 120c-26 12-40 32-40 60 15-6 28-10 40-10z" fill="#4a4231" stroke="rgba(225,198,142,.2)" strokeWidth="1.5" />
+            <path d="M258 62l46-28-10 28z" fill="#0a0a07" />
+            <path d="M258 42h32l-8 6 8 6h-32z" fill="#7e3b32" />
+            <circle cx="288" cy="252" r="2.6" fill="#e1c68e" opacity=".85" />
+            <circle cx="330" cy="250" r="2.2" fill="#e1c68e" opacity=".7" />
+            <circle cx="214" cy="252" r="2" fill="#e1c68e" opacity=".6" />
             <path
                 d="M30 272c52-12 84 12 134 2s78 12 128 2 76 10 126 0 60 8 86 2"
                 fill="none"
-                stroke="rgba(95,174,138,.22)"
+                stroke="rgba(176,138,82,.28)"
                 strokeWidth="3"
             />
-            <ellipse cx="285" cy="280" rx="120" ry="8" fill="rgba(232,207,140,.05)" />
+            <ellipse cx="285" cy="280" rx="120" ry="8" fill="rgba(225,198,142,.05)" />
         </svg>
     );
 }
@@ -388,7 +662,7 @@ function CrewSection() {
             <div className={styles.activeCast}>
                 <span
                     className={styles.avatar}
-                    style={{ background: `linear-gradient(140deg, ${activeCharacter.accent}, #0b2429)` }}
+                    style={{ background: `linear-gradient(140deg, ${activeCharacter.accent}, #171410)` }}
                     aria-hidden
                 >
                     {initials(activeCharacter.name)}
@@ -425,7 +699,7 @@ function CrewSection() {
                     >
                         <span
                             className={styles.castAvatar}
-                            style={{ background: `linear-gradient(140deg, ${character.accent}, #0b2429)` }}
+                            style={{ background: `linear-gradient(140deg, ${character.accent}, #171410)` }}
                             aria-hidden
                         >
                             {initials(character.name)}
@@ -585,8 +859,8 @@ function ShipsSection() {
         <section className={styles.section} id="potc-ships">
             <SectionHead
                 kicker="Корабли"
-                title="Шесть палуб этой истории"
-                lead="Каждый корабль отвечает за свой акт: от «Жемчужины» до «Молчаливой Марии», которую видно только в отражении."
+                title="Пять палуб этой истории"
+                lead="Каждый корабль отвечает за свой акт: от «Жемчужины» до «Молчаливой Марии», которую видно только в отражении. «Месть Королевы Анны» — корабль Чёрной Бороды."
                 icon={Ship}
             />
             <div className={styles.shipGrid}>
@@ -611,14 +885,28 @@ function ShipsSection() {
 /*  Experience                                                                */
 /* -------------------------------------------------------------------------- */
 
-function Experience() {
+function Experience({ className }: { className?: string }) {
     const { state, dispatch, goldCurseActive, skeletonsVisible } = useGame();
     const [soundOn, setSoundOn] = useState(false);
+    const [cursorMode, setCursorMode] = useState<CursorMode>("compass");
     const next = nextStep(state);
     const progress = progressCount(state);
     const percent = Math.round((progress / PROGRESS_TOTAL) * 100);
 
     useEffect(() => () => stopAllSound(), []);
+
+    useEffect(() => {
+        const saved = window.localStorage.getItem(CURSOR_KEY);
+        if (saved === "compass" || saved === "cutlass") {
+            setCursorMode(saved);
+        }
+    }, []);
+
+    const chooseCursor = (mode: CursorMode) => {
+        setCursorMode(mode);
+        window.localStorage.setItem(CURSOR_KEY, mode);
+        playSfx("click");
+    };
 
     const goAct = (act: number) => {
         if (!isActUnlocked(state, act)) {
@@ -649,10 +937,11 @@ function Experience() {
 
     return (
         <div
-            className={styles.page}
+            className={`${styles.page}${className ? ` ${className}` : ""}`}
             data-moon={state.moon}
             data-curse={goldCurseActive ? "active" : "off"}
             data-skeletons={skeletonsVisible}
+            data-cursor={cursorMode}
         >
             <div className={styles.atmosphere} aria-hidden>
                 {STARS.map((star, index) => (
@@ -694,8 +983,8 @@ function Experience() {
                         </h1>
                         <p className={styles.heroLead}>
                             Верни потерянную монету, переверни «Летучего голландца»,
-                            обыграй Джонса в кости, прочти карту, которую не прочесть
-                            мужчине, сожги девять песо и сломай трезубец Посейдона.
+                            обыграй Джонса в кости, прочти карту «Которую мужу не прочесть»,
+                            сожги девять песо и сломай трезубец Посейдона.
                         </p>
                         <div className={styles.heroFacts}>
                             <span><MapIcon size={14} /> 5 актов</span>
@@ -728,6 +1017,7 @@ function Experience() {
                                 <i style={{ width: `${percent}%` }} />
                             </span>
                         </div>
+                        <CursorSwitch value={cursorMode} onChange={chooseCursor} />
                     </div>
 
                     <HeroScene moon={state.moon} cursed={goldCurseActive} />
@@ -744,6 +1034,7 @@ function Experience() {
 
             <main className={styles.shell}>
                 <RouteMap onGo={goAct} />
+                <WheelSection />
 
                 <section className={styles.stage} id="potc-stage">
                     <div className={styles.stageTop}>
@@ -788,10 +1079,10 @@ function Experience() {
     );
 }
 
-export default function PiratesOfTheCaribbean() {
+export default function PiratesOfTheCaribbean({ className }: { className?: string }) {
     return (
         <PotcProvider>
-            <Experience />
+            <Experience className={className} />
         </PotcProvider>
     );
 }

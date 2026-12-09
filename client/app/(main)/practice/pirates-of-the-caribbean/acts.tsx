@@ -319,16 +319,16 @@ function PearlArt() {
             <svg viewBox="0 0 420 240" className={styles.shipSvg} aria-hidden>
                 <path
                     d="M40 176c34 22 92 30 168 30 82 0 134-8 172-30l-18 24c-38 18-86 26-154 26-66 0-112-8-150-26z"
-                    fill="#030d10"
+                    fill="#0a0a07"
                 />
-                <path d="M86 174h250l-18 22H104z" fill="#061a1e" />
-                <path d="M198 56v118" stroke="#02090b" strokeWidth="6" />
-                <path d="M150 84v86" stroke="#02090b" strokeWidth="5" />
-                <path d="M258 92v78" stroke="#02090b" strokeWidth="5" />
-                <path d="M198 62c22 10 36 26 36 48-14-6-26-10-36-10z" fill="#071f24" />
-                <path d="M150 92c20 8 30 22 30 40-12-5-22-8-30-8z" fill="#071f24" />
-                <path d="M258 100c-16 8-24 20-24 36 10-4 18-6 24-6z" fill="#071f24" />
-                <path d="M198 60l34-20-6 20z" fill="#02090b" />
+                <path d="M86 174h250l-18 22H104z" fill="#241f17" />
+                <path d="M198 56v118" stroke="#080806" strokeWidth="6" />
+                <path d="M150 84v86" stroke="#080806" strokeWidth="5" />
+                <path d="M258 92v78" stroke="#080806" strokeWidth="5" />
+                <path d="M198 62c22 10 36 26 36 48-14-6-26-10-36-10z" fill="#4a4231" />
+                <path d="M150 92c20 8 30 22 30 40-12-5-22-8-30-8z" fill="#4a4231" />
+                <path d="M258 100c-16 8-24 20-24 36 10-4 18-6 24-6z" fill="#4a4231" />
+                <path d="M198 60l34-20-6 20z" fill="#080806" />
             </svg>
             <span className={styles.artWave} aria-hidden />
             <span className={styles.artWave2} aria-hidden />
@@ -456,7 +456,7 @@ function ActOne() {
                     {CREW.map((name) => (
                         <div key={name} className={styles.crewMember}>
                             <span className={styles.figure}>
-                                <span className={styles.figureHuman} style={{ color: "#2c6468" }}>
+                                <span className={styles.figureHuman} style={{ color: "#7e806c" }}>
                                     <LiveFigure />
                                 </span>
                                 <span className={styles.figureBones}>
@@ -503,20 +503,20 @@ function DutchmanArt({ angle, dragging }: { angle: number; dragging: boolean }) 
                 <svg viewBox="0 0 420 240" className={styles.shipSvg} aria-hidden>
                     <path
                         d="M46 176c34 22 92 30 164 30 80 0 130-8 168-30l-18 24c-36 18-84 26-150 26-64 0-110-8-146-26z"
-                        fill="#041013"
+                        fill="#0a0a07"
                     />
-                    <path d="M92 174h244l-18 22H110z" fill="#082126" />
-                    <path d="M206 46v122" stroke="#031012" strokeWidth="7" />
-                    <path d="M152 78v90" stroke="#031012" strokeWidth="5" />
-                    <path d="M262 86v82" stroke="#031012" strokeWidth="5" />
-                    <path d="M206 54c24 12 38 28 38 52-14-6-26-10-38-10z" fill="#0a2a2c" />
-                    <path d="M152 88c20 8 30 22 30 42-12-5-22-8-30-8z" fill="#0a2a2c" />
-                    <path d="M262 96c-18 8-28 20-28 38 11-4 20-6 28-6z" fill="#0a2a2c" />
-                    <path d="M206 50l36-22-8 22z" fill="#031012" />
+                    <path d="M92 174h244l-18 22H110z" fill="#241f17" />
+                    <path d="M206 46v122" stroke="#080806" strokeWidth="7" />
+                    <path d="M152 78v90" stroke="#080806" strokeWidth="5" />
+                    <path d="M262 86v82" stroke="#080806" strokeWidth="5" />
+                    <path d="M206 54c24 12 38 28 38 52-14-6-26-10-38-10z" fill="#4a4231" />
+                    <path d="M152 88c20 8 30 22 30 42-12-5-22-8-30-8z" fill="#4a4231" />
+                    <path d="M262 96c-18 8-28 20-28 38 11-4 20-6 28-6z" fill="#4a4231" />
+                    <path d="M206 50l36-22-8 22z" fill="#080806" />
                     <path
                         d="M30 150c40-8 60 10 100 2s60 8 100 0 60 8 100 0"
                         fill="none"
-                        stroke="rgba(95,174,138,.35)"
+                        stroke="rgba(176,138,82,.35)"
                         strokeWidth="3"
                     />
                 </svg>
@@ -1030,25 +1030,54 @@ function ActTwo() {
 function MapArt({ readable }: { readable: boolean }) {
     return (
         <div className={styles.mapArt} data-readable={readable}>
-            <span className={styles.mapCompass} aria-hidden>
-                ✦
-            </span>
-            <span className={styles.mapRoute} aria-hidden />
-            <span className={styles.mapCross} aria-hidden>
-                ✕
-            </span>
-            <div className={styles.mapText}>
+            <div className={styles.mapBook} aria-hidden>
+                <span className={styles.mapSpine} />
+                <span className={styles.mapPages} />
+                <div className={styles.mapCover}>
+                    <span className={styles.mapCoverFrame} />
+                    <svg className={styles.mapStars} viewBox="0 0 240 300" preserveAspectRatio="none">
+                        <g className={styles.mapConstellation}>
+                            <path d="M34 220 L58 176 L92 188 L112 134 L146 150 L170 86 L208 104" />
+                            <path d="M58 176 L76 96 L112 134" />
+                            <path d="M146 150 L160 206 L198 198 L208 104" />
+                            <path d="M92 188 L98 246 L160 206" />
+                            <path d="M112 134 L146 150 L170 86" />
+                        </g>
+                        <g className={styles.mapStarDots}>
+                            <circle cx="34" cy="220" r="2.4" />
+                            <circle cx="58" cy="176" r="1.8" />
+                            <circle cx="76" cy="96" r="2.2" />
+                            <circle cx="92" cy="188" r="1.6" />
+                            <circle cx="112" cy="134" r="2.8" />
+                            <circle cx="146" cy="150" r="1.7" />
+                            <circle cx="160" cy="206" r="2.1" />
+                            <circle cx="170" cy="86" r="2.5" />
+                            <circle cx="198" cy="198" r="1.6" />
+                            <circle cx="208" cy="104" r="2.2" />
+                            <circle cx="98" cy="246" r="1.5" />
+                        </g>
+                    </svg>
+                    <span className={styles.mapRuby}>
+                        <i />
+                    </span>
+                    <span className={styles.mapCoverTitle}>
+                        Которую
+                        <br />
+                        <em>мужу</em> не прочесть
+                    </span>
+                    <span className={styles.mapCoverFooter}>Рубин · звёздная карта</span>
+                </div>
+            </div>
+            <div className={styles.mapText} data-visible={readable}>
                 {readable ? (
                     <>
-                        <span>Мальстрём · 9 песо</span>
-                        <span>Грот трезубца · последняя строка</span>
-                        <span>Флот Салазара · только в отражении</span>
+                        <span>Мальстрём · девять песо · грот трезубца</span>
+                        <span>Флот Салазара виден только в отражении</span>
                     </>
                 ) : (
                     <>
-                        <span>▚▞▚ ▞▚▞ ▚▞▚</span>
-                        <span>СМЕРТНОМУ МУЖУ НЕ ПРОЧЕСТЬ</span>
-                        <span>▞▚▞ ▚▞▚ ▞▚▞</span>
+                        <span>Рубин помнит небо</span>
+                        <span>но молчит для мужчины</span>
                     </>
                 )}
             </div>
@@ -1080,7 +1109,7 @@ function ActThree() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.mapUnlocked ? "good" : "danger"}>
                     <MapIcon size={14} />
-                    {state.mapUnlocked ? "Оковы карты разрублены" : "Карта заперта в тубусе"}
+                    {state.mapUnlocked ? "Замок на книжке разрублен" : "Книжка заперта рубином"}
                 </span>
                 <span className={styles.chip} data-tone={hasAllPezo ? "good" : "calm"}>
                     <Coins size={14} />
@@ -1092,7 +1121,7 @@ function ActThree() {
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Карта, которую не прочесть мужчине</h3>
+            <h3 className={styles.blockTitle}>Которую мужу не прочесть</h3>
             {!activeCharacter.female ? (
                 <div className={styles.lockPanel}>
                     <Lock size={20} />
@@ -1106,8 +1135,9 @@ function ActThree() {
                 </div>
             ) : (
                 <p className={styles.bodyText}>
-                    Карта читается. Линия ведёт через мальстрём к гроту, где лежит
-                    трезубец Посейдона. Последняя строка пока пуста.
+                    Рубин на переплёте вспыхивает, и звёздная карта проступает на коже.
+                    Линия ведёт через мальстрём к гроту, где лежит трезубец Посейдона.
+                    Последняя строка пока пуста.
                 </p>
             )}
 
@@ -1134,7 +1164,7 @@ function ActThree() {
                         tone="good"
                         icon={<MapIcon size={22} />}
                         title="Карта открыта"
-                        note="Маршрут к мальстрёму и гроту трезубца проявился на пергаменте."
+                        note="Звёздная карта на рубине проявила маршрут к мальстрёму и гроту трезубца."
                     />
                 ) : (
                     <button
@@ -1148,7 +1178,7 @@ function ActThree() {
                         }}
                     >
                         {state.swordWon
-                            ? "Разрубить оковы карты мечом"
+                            ? "Разрубить замок на книжке мечом"
                             : "Нужен меч Кровавой Мэри"}
                     </button>
                 )
@@ -1235,9 +1265,9 @@ function GrottoArt({ tear, chalice }: { tear: boolean; chalice: string | null })
         <div className={styles.artGrotto}>
             <span className={styles.grottoWater} aria-hidden />
             <svg viewBox="0 0 420 260" className={styles.grottoSvg} aria-hidden>
-                <path d="M0 200c60-18 110 12 170 0s110-24 170-6 80 10 80 10v56H0z" fill="#04181b" />
-                <path d="M30 200c30-46 60-70 96-70s60 30 72 70z" fill="#061f22" />
-                <path d="M290 200c14-40 40-64 70-64s44 28 52 64z" fill="#061f22" />
+                <path d="M0 200c60-18 110 12 170 0s110-24 170-6 80 10 80 10v56H0z" fill="#0b0f0d" />
+                <path d="M30 200c30-46 60-70 96-70s60 30 72 70z" fill="#111712" />
+                <path d="M290 200c14-40 40-64 70-64s44 28 52 64z" fill="#111712" />
                 <path
                     d="M210 40v96M190 60l20 18 20-18M198 90h24"
                     stroke="rgba(232,223,200,.5)"

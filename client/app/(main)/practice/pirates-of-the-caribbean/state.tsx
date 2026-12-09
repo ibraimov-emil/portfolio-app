@@ -89,7 +89,7 @@ const ACHIEVEMENT_CHECKS: { text: string; done: (state: PotcState) => boolean }[
     { text: "Джонс обыгран в кости", done: (s) => s.chestKeyWon },
     { text: "Сердце в шкатулке", done: (s) => s.heartTaken },
     { text: "Меч Кровавой Мэри добыт", done: (s) => s.swordWon },
-    { text: "Карта прочитана", done: (s) => s.mapUnlocked },
+    { text: "Карта «Которую мужу не прочесть» открыта", done: (s) => s.mapUnlocked },
     { text: "Собраны девять песо", done: (s) => s.pezo.length >= PEZO.length },
     { text: "Калипсо вызвана", done: (s) => s.calypsoSummoned },
     { text: "Мальстрём пройден", done: (s) => s.maelstromPassed },
@@ -267,7 +267,7 @@ export function actLockReason(state: PotcState, act: number): string {
         case 3:
             return "Нужны сердце Джонса и меч Кровавой Мэри.";
         case 4:
-            return "Нужны карта, девять песо, Калипсо и мальстрём.";
+            return "Нужны карта «Которую мужу не прочесть», девять песо, Калипсо и мальстрём.";
         case 5:
             return "Нужна слеза сирены и прочитанная карта.";
         default:
@@ -300,7 +300,7 @@ export function nextStep(state: PotcState): NextStep {
         return { act: 2, hint: "Победи призрачного капитана в дуэли" };
     }
     if (!state.mapUnlocked) {
-        return { act: 3, hint: "Разруби оковы карты мечом Кровавой Мэри" };
+        return { act: 3, hint: "Разруби замок на книжке мечом Кровавой Мэри" };
     }
     if (state.pezo.length < PEZO.length) {
         return { act: 3, hint: `Собери девять песо (${state.pezo.length}/9)` };
