@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import {ThemeProvider} from "@/components/shared/theme-provider";
+import {FilmThemeProvider} from "@/components/shared/film-theme-provider";
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {Toaster} from "@/components/ui/toaster";
 import {AuthProvider} from "@/contexts/auth-context";
@@ -49,16 +50,18 @@ export const Providers: React.FC<React.PropsWithChildren> = ({children}) => {
         <>
             <NextIntlClientProvider locale={locale} messages={messages}>
                 <ThemeProvider attribute="class" defaultTheme="light">
-                    <ReduxProvider store={store}>
-                        <QueryClientProvider client={queryClient}>
-                            <TelegramProvider>
-                                <AuthProvider>
-                                    {children}
-                                    <Toaster />
-                                </AuthProvider>
-                            </TelegramProvider>
-                        </QueryClientProvider>
-                    </ReduxProvider>
+                    <FilmThemeProvider>
+                        <ReduxProvider store={store}>
+                            <QueryClientProvider client={queryClient}>
+                                <TelegramProvider>
+                                    <AuthProvider>
+                                        {children}
+                                        <Toaster />
+                                    </AuthProvider>
+                                </TelegramProvider>
+                            </QueryClientProvider>
+                        </ReduxProvider>
+                    </FilmThemeProvider>
                 </ThemeProvider>
             </NextIntlClientProvider>
         </>

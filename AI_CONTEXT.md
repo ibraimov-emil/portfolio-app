@@ -228,13 +228,22 @@
 ### Фаза 6 — Global film theme для всего сайта
 **Цель:** переключатель «весь сайт в стиле фильма X».
 
-- [ ] Theme provider: `default` + film tokens
-- [ ] Переключатель в UI (header/settings)
-- [ ] Persist: localStorage → позже user preference
-- [ ] Совместимость с существующим dark/light (иерархия: color-scheme × film skin)
-- [ ] Не все компоненты обязаны быть cinematic — fallback на нейтральные токены
+- [x] Theme provider: `default` + film tokens
+- [x] Переключатель в UI (header/settings)
+- [x] Persist: localStorage → позже user preference
+- [x] Совместимость с существующим dark/light (иерархия: color-scheme × film skin)
+- [x] Не все компоненты обязаны быть cinematic — fallback на нейтральные токены
 
 **DoD:** выбор темы перекрашивает shell (nav, background, typography accents) на основных страницах; сброс на default работает.
+
+**Реализация (2026-12-10):**
+- `FilmThemeProvider` (`client/components/shared/film-theme-provider.tsx`) хранит skin в `localStorage` под ключом `film-theme` и ставит `data-film` на `<html>`; слушает `storage` для других вкладок.
+- Переключатель `FilmThemeToggle` добавлен в нижний dock рядом с dark/light: Neutral / Pirates of the Caribbean / Hogwarts + Reset.
+- Токены в `client/app/globals.css`: `html[data-film="pirates"]` и `html[data-film="hogwarts"]` переопределяют shadcn-переменные (`--background`, `--primary`, `--border`, `--ring`, ...) для light и `.dark`; добавлены фон-градиенты, serif-акценты заголовков и тень dock.
+- `client/app/layout.tsx` до гидратации применяет сохранённый skin inline-скриптом, чтобы не мигал neutral.
+- Локализация подписей: `navbar.filmTheme*` в `client/i18n/messages/{en,ru}.json`.
+- Практики `pirates-of-the-caribbean` и `hp-story-book` сохраняют собственные scoped-темы; глобальный skin меняет shell вокруг них.
+- Проверено: EN/RU, light/dark, persist после reload, reset, 390 px без горизонтального скролла; `tsc` и `next build --turbopack` проходят.
 
 ---
 

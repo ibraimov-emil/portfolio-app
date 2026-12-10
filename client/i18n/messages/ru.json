@@ -26,7 +26,12 @@
     "about": "Обо мне",
     "resume": "CV",
     "theme": "Тема",
-    "language": "Язык"
+    "language": "Язык",
+    "filmTheme": "Кинотема",
+    "filmThemeDefault": "Нейтральная",
+    "filmThemePirates": "Пираты Карибского моря",
+    "filmThemeHogwarts": "Хогвартс",
+    "filmThemeReset": "Сбросить кинотему"
   },
   "labs": {
     "title": "Labs",

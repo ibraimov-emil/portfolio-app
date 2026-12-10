@@ -26,7 +26,12 @@
     "about": "About",
     "resume": "CV",
     "theme": "Theme",
-    "language": "Language"
+    "language": "Language",
+    "filmTheme": "Film theme",
+    "filmThemeDefault": "Neutral",
+    "filmThemePirates": "Pirates of the Caribbean",
+    "filmThemeHogwarts": "Hogwarts",
+    "filmThemeReset": "Reset film theme"
   },
   "labs": {
     "title": "Labs",

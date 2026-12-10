@@ -81,6 +81,164 @@ html {
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
   }
+
+  /* ---------------------------------------------------------------------- */
+  /*  Film skins (Phase 6). A skin remaps the neutral shadcn tokens, so the  */
+  /*  shell (nav, cards, buttons, focus rings, typography accents) follows   */
+  /*  the film while color-scheme light/dark keeps working on top.           */
+  /* ---------------------------------------------------------------------- */
+
+  html[data-film="pirates"] {
+    --film-bg: 40 18% 91%;
+    --film-ink: 200 14% 11%;
+    --film-card: 40 22% 95%;
+    --film-secondary: 38 14% 85%;
+    --film-muted: 38 12% 86%;
+    --film-muted-ink: 200 8% 36%;
+    --film-accent-soft: 40 16% 84%;
+    --film-accent: 4 55% 35%;
+    --film-primary-ink: 40 40% 96%;
+    --film-ring: 4 55% 38%;
+    --film-border: 40 12% 74%;
+    --film-danger: 4 62% 40%;
+    --film-display: "Playfair Display", Georgia, "Times New Roman", serif;
+
+    --chart-1: 4 62% 40%;
+    --chart-2: 173 30% 34%;
+    --chart-3: 40 22% 44%;
+    --chart-4: 38 30% 62%;
+    --chart-5: 200 24% 32%;
+  }
+
+  html[data-film="pirates"].dark {
+    --film-bg: 200 14% 5%;
+    --film-ink: 40 32% 91%;
+    --film-card: 200 12% 8%;
+    --film-secondary: 200 10% 12%;
+    --film-muted: 200 9% 15%;
+    --film-muted-ink: 40 10% 62%;
+    --film-accent-soft: 200 10% 13%;
+    --film-accent: 36 42% 54%;
+    --film-primary-ink: 200 20% 7%;
+    --film-ring: 36 42% 50%;
+    --film-border: 40 18% 22%;
+    --film-danger: 4 58% 42%;
+
+    --chart-1: 4 62% 52%;
+    --chart-2: 173 40% 50%;
+    --chart-3: 36 42% 54%;
+    --chart-4: 40 45% 62%;
+    --chart-5: 200 20% 60%;
+  }
+
+  html[data-film="hogwarts"] {
+    --film-bg: 42 44% 95%;
+    --film-ink: 26 32% 14%;
+    --film-card: 42 46% 97%;
+    --film-secondary: 40 28% 88%;
+    --film-muted: 40 24% 89%;
+    --film-muted-ink: 26 14% 40%;
+    --film-accent-soft: 42 34% 86%;
+    --film-accent: 35 62% 34%;
+    --film-primary-ink: 42 50% 97%;
+    --film-ring: 35 62% 38%;
+    --film-border: 38 26% 77%;
+    --film-danger: 355 55% 40%;
+    --film-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+
+    --chart-1: 355 55% 40%;
+    --chart-2: 145 32% 32%;
+    --chart-3: 222 40% 34%;
+    --chart-4: 42 65% 52%;
+    --chart-5: 26 45% 40%;
+  }
+
+  html[data-film="hogwarts"].dark {
+    --film-bg: 28 24% 6%;
+    --film-ink: 42 46% 91%;
+    --film-card: 28 20% 9%;
+    --film-secondary: 28 16% 12%;
+    --film-muted: 28 12% 15%;
+    --film-muted-ink: 42 20% 64%;
+    --film-accent-soft: 28 14% 13%;
+    --film-accent: 43 70% 58%;
+    --film-primary-ink: 28 30% 7%;
+    --film-ring: 43 70% 54%;
+    --film-border: 42 22% 23%;
+    --film-danger: 355 55% 42%;
+
+    --chart-1: 355 55% 52%;
+    --chart-2: 145 35% 48%;
+    --chart-3: 222 45% 58%;
+    --chart-4: 43 70% 58%;
+    --chart-5: 26 40% 54%;
+  }
+
+  html[data-film="pirates"],
+  html[data-film="hogwarts"] {
+    --background: var(--film-bg);
+    --foreground: var(--film-ink);
+    --card: var(--film-card);
+    --card-foreground: var(--film-ink);
+    --popover: var(--film-card);
+    --popover-foreground: var(--film-ink);
+    --primary: var(--film-accent);
+    --primary-foreground: var(--film-primary-ink);
+    --secondary: var(--film-secondary);
+    --secondary-foreground: var(--film-ink);
+    --muted: var(--film-muted);
+    --muted-foreground: var(--film-muted-ink);
+    --accent: var(--film-accent-soft);
+    --accent-foreground: var(--film-ink);
+    --destructive: var(--film-danger);
+    --destructive-foreground: 42 50% 96%;
+    --border: var(--film-border);
+    --input: var(--film-border);
+    --ring: var(--film-ring);
+  }
+
+  html[data-film="pirates"] body {
+    background-image:
+      radial-gradient(1100px 620px at 82% -8%, hsl(var(--film-danger) / 0.08), transparent 60%),
+      radial-gradient(900px 700px at -8% 40%, hsl(173 30% 34% / 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  html[data-film="pirates"].dark body {
+    background-image:
+      radial-gradient(1100px 620px at 82% -8%, hsl(var(--film-danger) / 0.16), transparent 60%),
+      radial-gradient(900px 700px at -8% 40%, hsl(173 30% 34% / 0.1), transparent 60%);
+  }
+
+  html[data-film="hogwarts"] body {
+    background-image:
+      radial-gradient(1000px 620px at 50% -10%, hsl(var(--film-accent) / 0.14), transparent 62%),
+      radial-gradient(820px 620px at 100% 30%, hsl(355 55% 40% / 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  html[data-film="hogwarts"].dark body {
+    background-image:
+      radial-gradient(1100px 680px at 50% -10%, hsl(var(--film-accent) / 0.16), transparent 62%),
+      radial-gradient(900px 620px at 100% 25%, hsl(355 55% 40% / 0.08), transparent 60%);
+  }
+
+  html[data-film="pirates"] :is(h1, h2, h3):not([class*="module__"]) {
+    font-family: var(--film-display);
+    letter-spacing: 0.01em;
+  }
+
+  html[data-film="hogwarts"] :is(h1, h2, h3):not([class*="module__"]) {
+    font-family: var(--film-display);
+    letter-spacing: 0.005em;
+  }
+
+  html[data-film] .film-nav {
+    border-color: hsl(var(--film-border));
+    box-shadow:
+      0 0 0 1px hsl(var(--film-accent) / 0.18),
+      0 10px 34px hsl(var(--film-accent) / 0.1);
+  }
 }
 
 
