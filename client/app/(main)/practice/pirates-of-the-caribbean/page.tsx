@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Manrope } from "next/font/google";
+import { Golos_Text, Playfair_Display } from "next/font/google";
 import PiratesOfTheCaribbean from "./pirates-of-the-caribbean";
 
-const display = Cormorant_Garamond({
+/* Editorial maritime pairing:
+   Playfair Display — high-contrast 18th-century display & italic accents.
+   Golos Text — neutral, wide Cyrillic grotesque for body, labels and UI. */
+const display = Playfair_Display({
     subsets: ["cyrillic", "latin"],
     weight: ["400", "500", "600", "700"],
     style: ["normal", "italic"],
@@ -10,22 +13,23 @@ const display = Cormorant_Garamond({
     display: "swap",
 });
 
-const sans = Manrope({
+const body = Golos_Text({
     subsets: ["cyrillic", "latin"],
-    variable: "--font-potc-sans",
+    weight: ["400", "500", "600", "700"],
+    variable: "--font-potc-body",
     display: "swap",
 });
 
 export const metadata: Metadata = {
     title: "Проклятие пяти морей: Пираты Карибского моря | Emil Ibraimov",
     description:
-        "Интерактивный аттракцион по пяти фильмам «Пираты Карибского моря»: проклятое золото, луна и скелеты, перевёрнутый «Летучий голландец», кости с Джонсом, карта «Которую мужу не прочесть», девять песо, Калипсо, источник молодости, сирена и трезубец Посейдона.",
+        "Интерактивная хроника пяти фильмов «Пираты Карибского моря»: ацтекское золото, кости лжеца, карта «Которую мужу не прочесть», источник молодости и трезубец Посейдона.",
 };
 
-export default function PiratesOfTheCaribbeanPage() {
+export default function Page() {
     return (
         <PiratesOfTheCaribbean
-            className={`${display.variable} ${sans.variable}`}
+            className={`${display.variable} ${body.variable}`}
         />
     );
 }

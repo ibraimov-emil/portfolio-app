@@ -346,6 +346,11 @@ Projects/emil/
 - Итог: Strapi `Post`, `/blog` + `/blog/[slug]`, bootstrap Public permissions, teaser на home; vault `Projects/emil/`
 - Файлы: `backend/src/api/post/**`, `backend/src/index.ts`, `client/services/post.ts`, `client/app/(main)/blog/**`, `BlogPostCard`, `Markdown`
 
+### 2026-12-09 — Cursor
+- Тема: полный редизайн `/practice/pirates-of-the-caribbean`
+- Итог: стиль «Admiralty Broadside» (чернильная бездна, кость, латунь, тонкие линии вместо карточек), шрифты Playfair Display + Golos Text, карта и штурвал без canvas, переключатель курсора компас/сабли
+- Файлы: `pirates.module.css`, `pirates-of-the-caribbean.tsx`, `acts.tsx`, `skull-emblems.tsx`, `page.tsx`, `docs/pirates-of-the-caribbean-tz.md`
+
 ### 2026-12-05 — OpenCode
 - Тема: фаза 2 Blog MVP — проверка и доведение до сборки
 - Итог: перегенерированы Strapi-типы (`Post` появился в `contentTypes.d.ts`, без этого `strapi build` падал); client build + typecheck зелёные; обложки через `getStrapiMediaUrl`; home грузит ровно 2 поста; `/resume` → `/cv` перенесён в активный `next.config.mjs`

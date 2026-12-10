@@ -32,7 +32,9 @@ export interface PotcState {
     moon: MoonPhase;
     coinSpot: CoinSpotId;
     coinFound: boolean;
+    bloodPaid: boolean;
     coinReturned: boolean;
+    debtYears: number;
     chestFlipped: boolean;
     chestKeyWon: boolean;
     heartTaken: boolean;
@@ -47,6 +49,7 @@ export interface PotcState {
     chalice: ChaliceChoice;
     tridentOwned: boolean;
     tridentBroken: boolean;
+    easterEggs: string[];
     achievements: string[];
     miles: number;
 }
@@ -63,7 +66,9 @@ export function createInitialState(randomizeSpot = false): PotcState {
         moon: "new",
         coinSpot: spot,
         coinFound: false,
+        bloodPaid: false,
         coinReturned: false,
+        debtYears: 100,
         chestFlipped: false,
         chestKeyWon: false,
         heartTaken: false,
@@ -78,6 +83,7 @@ export function createInitialState(randomizeSpot = false): PotcState {
         chalice: null,
         tridentOwned: false,
         tridentBroken: false,
+        easterEggs: [],
         achievements: [],
         miles: 0,
     };
@@ -88,7 +94,7 @@ const ACHIEVEMENT_CHECKS: { text: string; done: (state: PotcState) => boolean }[
     { text: "«Голландец» перевёрнут", done: (s) => s.chestFlipped },
     { text: "Джонс обыгран в кости", done: (s) => s.chestKeyWon },
     { text: "Сердце в шкатулке", done: (s) => s.heartTaken },
-    { text: "Меч Кровавой Мэри добыт", done: (s) => s.swordWon },
+    { text: "Меч Тритона добыт", done: (s) => s.swordWon },
     { text: "Карта «Которую мужу не прочесть» открыта", done: (s) => s.mapUnlocked },
     { text: "Собраны девять песо", done: (s) => s.pezo.length >= PEZO.length },
     { text: "Калипсо вызвана", done: (s) => s.calypsoSummoned },
@@ -100,7 +106,18 @@ const ACHIEVEMENT_CHECKS: { text: string; done: (state: PotcState) => boolean }[
 
 function finalize(state: PotcState): PotcState {
     const achievements = [...state.achievements];
+    const easterEggs = [...state.easterEggs];
     let added = 0;
+
+    if (state.coinReturned && state.moon === "eclipse" && state.characterId === "barbossa" && !easterEggs.includes("monkey-jack")) {
+        easterEggs.push("monkey-jack");
+    }
+    if (state.activeAct === 3 && state.characterId === "ragetti" && !easterEggs.includes("ragetti-eye")) {
+        easterEggs.push("ragetti-eye");
+    }
+    if (state.characterId === "beckett" && !easterEggs.includes("brand-p")) {
+        easterEggs.push("brand-p");
+    }
 
     for (const check of ACHIEVEMENT_CHECKS) {
         if (check.done(state) && !achievements.includes(check.text)) {
@@ -109,11 +126,16 @@ function finalize(state: PotcState): PotcState {
         }
     }
 
-    if (!added) {
+    if (!added && easterEggs.length === state.easterEggs.length) {
         return state;
     }
 
-    return { ...state, achievements, miles: state.miles + added * 10 };
+    return {
+        ...state,
+        achievements,
+        easterEggs,
+        miles: state.miles + added * 10,
+    };
 }
 
 export type PotcAction =
@@ -123,7 +145,10 @@ export type PotcAction =
     | { type: "set-character"; id: string }
     | { type: "set-moon"; moon: MoonPhase }
     | { type: "find-coin" }
+    | { type: "pay-blood" }
     | { type: "return-coin" }
+    | { type: "adjust-debt"; delta: number }
+    | { type: "discover-egg"; id: string }
     | { type: "flip-chest" }
     | { type: "win-key" }
     | { type: "take-heart" }
@@ -148,20 +173,30 @@ export function potcReducer(state: PotcState, action: PotcAction): PotcState {
             return createInitialState(true);
         case "set-act":
             return action.act >= 1 && action.act <= 5
-                ? { ...state, activeAct: action.act }
+                ? finalize({ ...state, activeAct: action.act })
                 : state;
         case "set-character":
             return CHARACTERS.some((item) => item.id === action.id)
-                ? { ...state, characterId: action.id }
+                ? finalize({ ...state, characterId: action.id })
                 : state;
         case "set-moon":
             return MOONS.some((item) => item.id === action.moon)
-                ? { ...state, moon: action.moon }
+                ? finalize({ ...state, moon: action.moon })
                 : state;
         case "find-coin":
             return { ...state, coinFound: true };
+        case "pay-blood":
+            return state.coinFound ? { ...state, bloodPaid: true } : state;
         case "return-coin":
-            return finalize({ ...state, coinFound: true, coinReturned: true });
+            return state.coinFound && state.bloodPaid
+                ? finalize({ ...state, coinReturned: true })
+                : finalize({ ...state, coinFound: true, bloodPaid: true, coinReturned: true });
+        case "adjust-debt":
+            return { ...state, debtYears: Math.max(0, state.debtYears + action.delta) };
+        case "discover-egg":
+            return state.easterEggs.includes(action.id)
+                ? state
+                : { ...state, easterEggs: [...state.easterEggs, action.id] };
         case "flip-chest":
             return finalize({ ...state, chestFlipped: true });
         case "win-key":
@@ -265,7 +300,7 @@ export function actLockReason(state: PotcState, act: number): string {
         case 2:
             return "Сначала верни монету в сундук.";
         case 3:
-            return "Нужны сердце Джонса и меч Кровавой Мэри.";
+            return "Нужны сердце Джонса и Меч Тритона.";
         case 4:
             return "Нужны карта «Которую мужу не прочесть», девять песо, Калипсо и мальстрём.";
         case 5:
@@ -300,7 +335,7 @@ export function nextStep(state: PotcState): NextStep {
         return { act: 2, hint: "Победи призрачного капитана в дуэли" };
     }
     if (!state.mapUnlocked) {
-        return { act: 3, hint: "Разруби замок на книжке мечом Кровавой Мэри" };
+        return { act: 3, hint: "Разруби замок на книжке Мечом Тритона" };
     }
     if (state.pezo.length < PEZO.length) {
         return { act: 3, hint: `Собери девять песо (${state.pezo.length}/9)` };

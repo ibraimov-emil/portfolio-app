@@ -2,6 +2,7 @@
 
 import {
     useEffect,
+    useMemo,
     useRef,
     useState,
     type PointerEvent as ReactPointerEvent,
@@ -11,6 +12,7 @@ import {
     Anchor,
     Check,
     Coins,
+    Compass,
     Eye,
     Flame,
     Heart,
@@ -18,6 +20,9 @@ import {
     Lock,
     Map as MapIcon,
     Moon,
+    RotateCcw,
+    RotateCw,
+    Shield,
     Skull,
     Sparkles,
     Sword,
@@ -36,6 +41,7 @@ import {
     PEZO,
 } from "./data";
 import { playSfx } from "./audio";
+import { AztecSkullMedallion } from "./skull-emblems";
 import { useGame } from "./state";
 import styles from "./pirates.module.css";
 
@@ -263,21 +269,17 @@ function RewardCard({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Act I: coin, moon and skeletons                                           */
+/*  Act I: Cursed Aztec Skull Medallion Cipher, Blood Oath & Skeletons        */
 /* -------------------------------------------------------------------------- */
 
 function LiveFigure() {
     return (
         <svg viewBox="0 0 64 104" aria-hidden className={styles.figureSvg}>
-            <ellipse cx="32" cy="98" rx="19" ry="4" fill="rgba(0,0,0,.35)" />
-            <path
-                d="M18 96V56c0-13 6-22 14-22s14 9 14 22v40z"
-                fill="currentColor"
-                opacity=".92"
-            />
-            <circle cx="32" cy="26" r="11" fill="currentColor" />
-            <path d="M16 60h32" stroke="rgba(0,0,0,.35)" strokeWidth="4" />
-            <path d="M24 44h16" stroke="rgba(255,255,255,.22)" strokeWidth="3" />
+            <ellipse cx="32" cy="98" rx="18" ry="3" fill="rgba(0,0,0,.55)" />
+            <path d="M18 96 22 44c1-8 5-12 10-12s9 4 10 12l4 52z" fill="currentColor" opacity=".88" />
+            <path d="M21 31c0-9 5-15 11-15s11 6 11 15c0 4-2 8-4 10H25c-2-2-4-6-4-10z" fill="currentColor" />
+            <path d="M14 23h36l-6-7H20z" fill="#0d0d0f" stroke="rgba(197,160,89,.4)" strokeWidth="1" />
+            <path d="M20 52h24l-2 10H22z" fill="rgba(0,0,0,.4)" />
         </svg>
     );
 }
@@ -285,73 +287,98 @@ function LiveFigure() {
 function BoneFigure() {
     return (
         <svg viewBox="0 0 64 104" aria-hidden className={styles.figureSvg}>
-            <ellipse cx="32" cy="98" rx="19" ry="4" fill="rgba(0,0,0,.35)" />
-            <circle cx="32" cy="25" r="11" fill="var(--potc-bone)" />
-            <circle cx="28" cy="24" r="2.4" fill="#10201f" />
-            <circle cx="36" cy="24" r="2.4" fill="#10201f" />
-            <path d="M27 32h10" stroke="#10201f" strokeWidth="2" />
-            <path d="M32 36v34" stroke="var(--potc-bone)" strokeWidth="3" />
+            <ellipse cx="32" cy="98" rx="18" ry="3" fill="rgba(0,0,0,.65)" />
             <path
-                d="M32 42 20 52M32 42l12 10M32 50l-10 10M32 50l10 10M32 58l-8 9M32 58l8 9"
+                d="M23 24c0-7 4-11 9-11s9 4 9 11c0 4-2 7-3 9v5H26v-5c-1-2-3-5-3-9z"
+                fill="var(--potc-bone)"
+            />
+            <path d="M26 24l4 1-1 4-4-1zM38 24l-4 1 1 4 4-1z" fill="#0d0b09" />
+            <path d="M31 29h2l-1 4z" fill="#0d0b09" />
+            <path d="M27 35h10M29 33v4M32 33v4M35 33v4" stroke="#0d0b09" strokeWidth="1.2" />
+            <path d="M32 38v32" stroke="var(--potc-bone)" strokeWidth="2.4" />
+            <path
+                d="M21 44c4-2 18-2 22 0M22 50c4-2 16-2 20 0M24 56c3-1.5 13-1.5 16 0M26 62c2-1 10-1 12 0"
+                fill="none"
                 stroke="var(--potc-bone)"
-                strokeWidth="2.4"
+                strokeWidth="2"
                 strokeLinecap="round"
             />
+            <path d="M25 69h14l-3 6h-8z" fill="var(--potc-bone)" opacity=".9" />
             <path
-                d="M32 70 22 96M32 70l10 26M22 78l-8 12M42 78l8 12"
+                d="M27 74 22 96M37 74l5 22M21 44l-6 20 3 12M43 44l6 20-3 12"
+                fill="none"
                 stroke="var(--potc-bone)"
-                strokeWidth="2.8"
+                strokeWidth="2.2"
                 strokeLinecap="round"
             />
         </svg>
     );
 }
 
-function PearlArt() {
-    return (
-        <div className={styles.artSea} data-art="pearl">
-            <span className={styles.artMoon} aria-hidden />
-            <div className={styles.artStars} aria-hidden>
-                {[12, 30, 47, 63, 78, 88].map((left, index) => (
-                    <i key={left} style={{ left: `${left}%`, top: `${12 + index * 8}%` }} />
-                ))}
-            </div>
-            <svg viewBox="0 0 420 240" className={styles.shipSvg} aria-hidden>
-                <path
-                    d="M40 176c34 22 92 30 168 30 82 0 134-8 172-30l-18 24c-38 18-86 26-154 26-66 0-112-8-150-26z"
-                    fill="#0a0a07"
-                />
-                <path d="M86 174h250l-18 22H104z" fill="#241f17" />
-                <path d="M198 56v118" stroke="#080806" strokeWidth="6" />
-                <path d="M150 84v86" stroke="#080806" strokeWidth="5" />
-                <path d="M258 92v78" stroke="#080806" strokeWidth="5" />
-                <path d="M198 62c22 10 36 26 36 48-14-6-26-10-36-10z" fill="#4a4231" />
-                <path d="M150 92c20 8 30 22 30 40-12-5-22-8-30-8z" fill="#4a4231" />
-                <path d="M258 100c-16 8-24 20-24 36 10-4 18-6 24-6z" fill="#4a4231" />
-                <path d="M198 60l34-20-6 20z" fill="#080806" />
-            </svg>
-            <span className={styles.artWave} aria-hidden />
-            <span className={styles.artWave2} aria-hidden />
-        </div>
-    );
+function normAngle360(deg: number) {
+    return ((deg % 360) + 360) % 360;
 }
 
 function ActOne() {
     const { state, dispatch, goldCurseActive, skeletonsVisible } = useGame();
     const [message, setMessage] = useState("");
+    // 3-ring Aztec Medallion lock: align all three red notches to 0° (12 o'clock).
+    const [rings, setRings] = useState<[number, number, number]>([135, 225, 90]);
+    const [cipherSolved, setCipherSolved] = useState(state.coinReturned);
 
     const moon = MOONS.find((item) => item.id === state.moon);
+    const allZero =
+        normAngle360(rings[0]) === 0 &&
+        normAngle360(rings[1]) === 0 &&
+        normAngle360(rings[2]) === 0;
+
+    useEffect(() => {
+        if (state.coinReturned) {
+            setRings([0, 0, 0]);
+            setCipherSolved(true);
+        }
+    }, [state.coinReturned]);
+
+    const rotateRing = (index: 0 | 1 | 2, delta: number) => {
+        if (cipherSolved) return;
+        playSfx("click");
+        setRings((prev) => {
+            const next: [number, number, number] = [...prev] as [number, number, number];
+            next[index] = normAngle360(next[index] + delta);
+            // Coupled mechanism: turning the Serpent (middle) ring nudges the Skull ring by -delta
+            if (index === 1) {
+                next[2] = normAngle360(next[2] - delta);
+            }
+            if (next[0] === 0 && next[1] === 0 && next[2] === 0) {
+                setCipherSolved(true);
+                setMessage("Три ацтекские печати сомкнулись в полночь. Осталось омыть золото кровью.");
+                playSfx("coin");
+            }
+            return next;
+        });
+    };
 
     return (
         <SceneShell
             act={1}
             art={
                 <div className={styles.artStack}>
-                    <PearlArt />
+                    <div className={styles.medallionStage} data-cursed={goldCurseActive}>
+                        <AztecSkullMedallion
+                            cursed={goldCurseActive}
+                            rings={rings}
+                            className={styles.medallionSvg}
+                        />
+                        <div className={styles.medallionMeta}>
+                            <span>Солнце: {normAngle360(rings[0])}°</span>
+                            <span>Змея: {normAngle360(rings[1])}°</span>
+                            <span>Череп: {normAngle360(rings[2])}°</span>
+                        </div>
+                    </div>
                     <div className={styles.moonCard}>
                         <span className={styles.moonCardGlow} data-phase={state.moon} aria-hidden />
                         <div>
-                            <span className={styles.microLabel}>Луна</span>
+                            <span className={styles.microLabel}>Луна над Исла де Муэрта</span>
                             <strong>{moon?.name}</strong>
                             <p>{moon?.note}</p>
                         </div>
@@ -366,14 +393,14 @@ function ActOne() {
                 </span>
                 <span className={styles.chip} data-tone={skeletonsVisible ? "danger" : "calm"}>
                     <Moon size={14} />
-                    {skeletonsVisible ? "Команда в костяном облике" : "Команда выглядит живой"}
+                    {skeletonsVisible ? "Команда в костяном облике" : "Плоть скрывает кости"}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Найди потерянную монету</h3>
+            <h3 className={styles.blockTitle}>I. Найди потерянный дублон на борту</h3>
             <p className={styles.bodyText}>
-                В сундуке восемьсот восемьдесят одна монета. Одна потерялась на «Чёрной
-                жемчужине». Обыщи три места: монета звенит только в одном.
+                В каменном сундуке Кортеса 881 монета. Пока последняя не вернётся с кровью того, кто её унёс,
+                мёртвые не знают покоя. Обыщи палубы «Чёрной жемчужины».
             </p>
 
             <div className={styles.spotGrid}>
@@ -389,7 +416,7 @@ function ActOne() {
                             onClick={() => {
                                 if (isRight) {
                                     dispatch({ type: "find-coin" });
-                                    setMessage("Монета нашлась. Она холоднее воды.");
+                                    setMessage("Дублон найден — он ледяной на ощупь. Теперь сведи кольца черепа на 0°.");
                                     playSfx("coin");
                                 } else {
                                     setMessage(spot.miss);
@@ -399,11 +426,11 @@ function ActOne() {
                         >
                             <span className={styles.spotIcon} aria-hidden>
                                 {spot.id === "hull" ? (
-                                    <Anchor size={20} />
+                                    <Anchor size={18} />
                                 ) : spot.id === "cabin" ? (
-                                    <MapIcon size={20} />
+                                    <MapIcon size={18} />
                                 ) : (
-                                    <Skull size={20} />
+                                    <Skull size={18} />
                                 )}
                             </span>
                             <strong>{spot.title}</strong>
@@ -413,15 +440,82 @@ function ActOne() {
                 })}
             </div>
 
+            {state.coinFound && !state.coinReturned ? (
+                <div className={styles.subBlock}>
+                    <div className={styles.subHead}>
+                        <span className={styles.microLabel}>II. Шифр медальона Кортеса (сцепленные кольца)</span>
+                        <span className={styles.counter}>
+                            {allZero || cipherSolved ? "Замок открыт (0° / 0° / 0°)" : "Совмести красные метки на 12 часов"}
+                        </span>
+                    </div>
+                    <p className={styles.hintLine}>
+                        Осторожно: кольцо Змеи сцеплено с челюстью Черепа и вращает его в обратную сторону.
+                    </p>
+                    <div className={styles.cipherControls}>
+                        {[
+                            { idx: 0 as const, name: "Кольцо Солнца" },
+                            { idx: 1 as const, name: "Кольцо Змеи (сцеплено)" },
+                            { idx: 2 as const, name: "Челюсть Черепа" },
+                        ].map((ring) => (
+                            <div key={ring.idx} className={styles.cipherRow}>
+                                <span>{ring.name}</span>
+                                <strong>{normAngle360(rings[ring.idx])}°</strong>
+                                <div className={styles.cipherBtns}>
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        disabled={cipherSolved}
+                                        onClick={() => rotateRing(ring.idx, -45)}
+                                        aria-label={`Повернуть ${ring.name} влево`}
+                                    >
+                                        <RotateCcw size={14} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        disabled={cipherSolved}
+                                        onClick={() => rotateRing(ring.idx, 45)}
+                                        aria-label={`Повернуть ${ring.name} вправо`}
+                                    >
+                                        <RotateCw size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            ) : null}
+
             <p className={styles.liveLine} aria-live="polite">
                 {message}
             </p>
 
-            {state.coinFound && !state.coinReturned ? (
+            {state.coinFound && cipherSolved && !state.bloodPaid ? (
+                <RewardCard
+                    tone="danger"
+                    icon={<Skull size={22} />}
+                    title="III. Цена крови"
+                    note="Золото Кортеса не примет дублон без крови. Удерживай клинок над ладонью."
+                >
+                    <HoldButton
+                        label="Окропить монету кровью"
+                        holdLabel="Кровь стекает на череп..."
+                        duration={1300}
+                        tone="danger"
+                        onComplete={() => {
+                            dispatch({ type: "pay-blood" });
+                            setMessage("Кровь омыла ацтекскую печать. Бросай монету в сундук.");
+                            playSfx("curse");
+                        }}
+                    />
+                </RewardCard>
+            ) : null}
+
+            {state.coinFound && state.bloodPaid && !state.coinReturned ? (
                 <RewardCard
                     icon={<Coins size={22} />}
-                    title="Монета ацтекского золота"
-                    note="Положи её в сундук на Исла де Муэрта. Это снимет проклятие навсегда."
+                    title="Монета готова вернуться"
+                    note="Замок снят, кровь уплачена. Опусти 882-й дублон в сундук."
                 >
                     <button
                         type="button"
@@ -429,11 +523,11 @@ function ActOne() {
                         data-variant="primary"
                         onClick={() => {
                             dispatch({ type: "return-coin" });
-                            setMessage("Монета легла в сундук. Скелеты больше не вернутся.");
+                            setMessage("Крышка сундука захлопнулась. Мёртвые вновь стали смертными.");
                             playSfx("curse");
                         }}
                     >
-                        Положить в сундук
+                        Опустить в сундук
                     </button>
                 </RewardCard>
             ) : null}
@@ -442,14 +536,14 @@ function ActOne() {
                 <RewardCard
                     tone="good"
                     icon={<Check size={22} />}
-                    title="Проклятие снято"
-                    note="Теперь любая фаза луны показывает живую команду. Проверь: переключи луну на полную."
+                    title="Проклятие Исла де Муэрта снято"
+                    note="Переключи луну на полную или затмение — кости больше не проступают. (За исключением одной мартышки...)"
                 />
             ) : null}
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Проверка луны</span>
+                    <span className={styles.microLabel}>Лунная проверка экипажа</span>
                     <MinusMoon />
                 </div>
                 <div className={styles.crew} data-skeletons={skeletonsVisible}>
@@ -475,14 +569,30 @@ function ActOne() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Act II: flipped ship, liar dice and duel                                  */
+/*  Act II: Flip the Dutchman, Real Liar's Dice & 3-Stance Sword Duel         */
 /* -------------------------------------------------------------------------- */
 
 const DICE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
-function rollDie() {
-    return 1 + Math.floor(Math.random() * 6);
+function rollThree(): [number, number, number] {
+    return [
+        1 + Math.floor(Math.random() * 6),
+        1 + Math.floor(Math.random() * 6),
+        1 + Math.floor(Math.random() * 6),
+    ];
 }
+
+function countFaceWithOnes(allDice: number[], face: number): number {
+    return allDice.filter((d) => d === face || d === 1).length;
+}
+
+type Stance = "high" | "thrust" | "low";
+
+const STANCE_LABELS: Record<Stance, { attack: string; counter: string }> = {
+    high: { attack: "Тич рубит сверху по черепу!", counter: "Верхний блок" },
+    thrust: { attack: "Тич колет прямо в грудь!", counter: "Отвод клинка" },
+    low: { attack: "Тич подсекает снизу!", counter: "Нижний перехват" },
+};
 
 function DutchmanArt({ angle, dragging }: { angle: number; dragging: boolean }) {
     return (
@@ -503,22 +613,16 @@ function DutchmanArt({ angle, dragging }: { angle: number; dragging: boolean }) 
                 <svg viewBox="0 0 420 240" className={styles.shipSvg} aria-hidden>
                     <path
                         d="M46 176c34 22 92 30 164 30 80 0 130-8 168-30l-18 24c-36 18-84 26-150 26-64 0-110-8-146-26z"
-                        fill="#0a0a07"
+                        fill="#101210"
+                        stroke="rgba(222,199,148,0.34)"
+                        strokeWidth="1.2"
                     />
-                    <path d="M92 174h244l-18 22H110z" fill="#241f17" />
-                    <path d="M206 46v122" stroke="#080806" strokeWidth="7" />
-                    <path d="M152 78v90" stroke="#080806" strokeWidth="5" />
-                    <path d="M262 86v82" stroke="#080806" strokeWidth="5" />
-                    <path d="M206 54c24 12 38 28 38 52-14-6-26-10-38-10z" fill="#4a4231" />
-                    <path d="M152 88c20 8 30 22 30 42-12-5-22-8-30-8z" fill="#4a4231" />
-                    <path d="M262 96c-18 8-28 20-28 38 11-4 20-6 28-6z" fill="#4a4231" />
-                    <path d="M206 50l36-22-8 22z" fill="#080806" />
-                    <path
-                        d="M30 150c40-8 60 10 100 2s60 8 100 0 60 8 100 0"
-                        fill="none"
-                        stroke="rgba(176,138,82,.35)"
-                        strokeWidth="3"
-                    />
+                    <path d="M92 174h244l-18 22H110z" fill="#1c1914" />
+                    <path d="M206 46v122M152 78v90M262 86v82" stroke="#28231c" strokeWidth="6" />
+                    <path d="M206 54c24 12 38 28 38 52-14-6-26-10-38-10z" fill="#23201b" stroke="rgba(222,199,148,0.28)" />
+                    <path d="M152 88c20 8 30 22 30 42-12-5-22-8-30-8z" fill="#23201b" stroke="rgba(222,199,148,0.25)" />
+                    <path d="M262 96c-18 8-28 20-28 38 11-4 20-6 28-6z" fill="#23201b" stroke="rgba(222,199,148,0.25)" />
+                    <path d="M206 50l36-22-8 22z" fill="#8e241f" />
                 </svg>
             </div>
             {angle > 90 ? <span className={styles.flipChestGlow} aria-hidden /> : null}
@@ -527,30 +631,31 @@ function DutchmanArt({ angle, dragging }: { angle: number; dragging: boolean }) 
 }
 
 function ActTwo() {
-    const { state, dispatch } = useGame();
+    const { state, dispatch, activeCharacter } = useGame();
 
     const [angle, setAngle] = useState(state.chestFlipped ? 180 : 0);
     const [dragging, setDragging] = useState(false);
     const drag = useRef<{ startX: number; base: number } | null>(null);
 
-    const [round, setRound] = useState(0);
+    /* ---- Real Liar's Dice State ---- */
     const [wins, setWins] = useState(0);
-    const [stage, setStage] = useState<"idle" | "shells" | "dice" | "done">("idle");
-    const [ball, setBall] = useState(0);
-    const [shuffling, setShuffling] = useState(false);
-    const [reveal, setReveal] = useState(false);
-    const [picked, setPicked] = useState<number | null>(null);
-    const [dice, setDice] = useState<[number, number] | null>(null);
-    const [claim, setClaim] = useState(8);
-    const [gameMessage, setGameMessage] = useState("Джонс ждёт ставку. Начни раунд.");
-    const timers = useRef<number[]>([]);
-    const duelTimers = useRef<number[]>([]);
+    const [playerDice, setPlayerDice] = useState<[number, number, number]>([2, 4, 6]);
+    const [jonesDice, setJonesDice] = useState<[number, number, number]>([1, 4, 5]);
+    const [bid, setBid] = useState<{ qty: number; face: number }>({ qty: 2, face: 4 });
+    const [dicePhase, setDicePhase] = useState<"idle" | "bidding" | "revealed">("idle");
+    const [gameMessage, setGameMessage] = useState(
+        "На столе 6 костей (единицы — козыри). Выиграй 2 раунда у Джонса."
+    );
 
+    /* ---- Real 3-Stance Sword Duel State ---- */
     const [duelOn, setDuelOn] = useState(false);
-    const [cue, setCue] = useState(false);
+    const [guardHp, setGuardHp] = useState(3);
     const [hits, setHits] = useState(0);
-    const [duelMessage, setDuelMessage] = useState("Призрачный капитан ждёт на обломках.");
-    const duelAlive = useRef(false);
+    const [incoming, setIncoming] = useState<Stance | null>(null);
+    const [duelMessage, setDuelMessage] = useState(
+        "Эдвард Тич не даёт пощады: угадай стойку и отбей 3 выпада."
+    );
+    const duelTimer = useRef<number | null>(null);
 
     useEffect(() => {
         setAngle(state.chestFlipped ? 180 : 0);
@@ -558,200 +663,169 @@ function ActTwo() {
 
     useEffect(
         () => () => {
-            timers.current.forEach((id) => window.clearTimeout(id));
-            duelTimers.current.forEach((id) => window.clearTimeout(id));
-            duelAlive.current = false;
+            if (duelTimer.current) window.clearTimeout(duelTimer.current);
         },
         []
     );
 
-    const later = (fn: () => void, delay: number) => {
-        const id = window.setTimeout(fn, delay);
-        timers.current.push(id);
-        return id;
-    };
-
-    const duelLater = (fn: () => void, delay: number) => {
-        const id = window.setTimeout(fn, delay);
-        duelTimers.current.push(id);
-        return id;
-    };
-
-    const clearDuelTimers = () => {
-        duelTimers.current.forEach((id) => window.clearTimeout(id));
-        duelTimers.current = [];
-    };
-
-    const resetGame = (intro = "Джонс приподнимает напёрсток. Запомни, где кость.") => {
-        setPicked(null);
-        setDice(null);
-        setStage("shells");
-        setReveal(true);
-        setShuffling(true);
-        setGameMessage(intro);
-        setBall(Math.floor(Math.random() * 3));
-        later(() => {
-            setReveal(false);
-        }, 1400);
-        later(() => {
-            setShuffling(false);
-            setGameMessage("Где кость? Выбери напёрсток.");
-        }, 2400);
-    };
-
-    const startGame = () => {
-        setRound(0);
-        setWins(0);
-        resetGame();
-    };
-
-    const nextRound = (intro: string) => {
-        setRound((value) => value + 1);
-        resetGame(intro);
-    };
-
-    const pickCup = (index: number) => {
-        if (stage !== "shells" || shuffling || picked !== null) {
-            return;
-        }
-        setPicked(index);
-        playSfx("click");
-
-        if (index !== ball) {
-            setGameMessage("Не та чашка. Джонс забирает раунд и тасует заново.");
-            later(() => {
-                if (round >= 2) {
-                    setStage("done");
-                    setGameMessage(
-                        `Три раунда позади, побед ${wins} из 2. Джонс согласен на реванш.`
-                    );
-                    return;
-                }
-                nextRound(`Раунд ${round + 2}. Смотри внимательнее.`);
-            }, 1300);
-            return;
-        }
-
-        const first = rollDie();
-        const second = rollDie();
-        setDice([first, second]);
-        setClaim(6 + Math.floor(Math.random() * 4));
-        setStage("dice");
-        setGameMessage("Кость твоя. Теперь кости Джонса: верю или не верю?");
-    };
-
-    const callBet = (believe: boolean) => {
-        if (stage !== "dice" || !dice) {
-            return;
-        }
-        const total = dice[0] + dice[1];
-        const truth = total >= claim;
-        const correct = believe === truth;
-        const nextWins = wins + (correct ? 1 : 0);
-        playSfx(correct ? "coin" : "curse");
-        setWins(nextWins);
-        setStage("done");
+    const dealDiceRound = (keepWins = wins) => {
+        const p = rollThree();
+        const j = rollThree();
+        setPlayerDice(p);
+        setJonesDice(j);
+        // Jones picks an opening bid biased toward his hand (with occasional bluff!)
+        const bluff = Math.random() < 0.35;
+        const favFace = bluff ? 2 + Math.floor(Math.random() * 5) : Math.max(2, j[0] === 1 ? 4 : j[0]);
+        const openQty = bluff ? 3 : 2;
+        setBid({ qty: openQty, face: favFace });
+        setDicePhase("bidding");
         setGameMessage(
-            correct
-                ? `Верно: на костях ${total}. Раунд твой (${nextWins}/2).`
-                : `Ты ошибся: на костях ${total} при ставке ${claim}. Раунд Джонса.`
+            `Раунд открыт (${keepWins}/2 побед). Джонс ставит: минимум ${openQty}×[${DICE_FACES[favFace - 1]}]. Поднимешь или назовёшь лжецом?`
         );
+        playSfx("click");
+    };
 
-        later(() => {
+    const resolveCall = (caller: "player" | "jones", currentBid: { qty: number; face: number }) => {
+        const all = [...playerDice, ...jonesDice];
+        const actual = countFaceWithOnes(all, currentBid.face);
+        const bidHolds = actual >= currentBid.qty;
+        const playerWon = caller === "player" ? !bidHolds : bidHolds;
+        setDicePhase("revealed");
+
+        if (playerWon) {
+            const nextWins = wins + 1;
+            setWins(nextWins);
+            dispatch({ type: "adjust-debt", delta: -25 });
+            playSfx("coin");
             if (nextWins >= 2) {
                 dispatch({ type: "win-key" });
-                setGameMessage("Ключ от сундука твой. Джонс отдаёт его без улыбки.");
-                playSfx("coin");
-                return;
+                setGameMessage(
+                    `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}]. Вторая победа — Джонс с ненавистью отдаёт ключ!`
+                );
+            } else {
+                setGameMessage(
+                    `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}]. Раунд за тобой (-25 лет долга). Начинай следующий.`
+                );
             }
-            if (round >= 2) {
-                setGameMessage("Три раунда позади, но двух побед нет. Джонс предлагает реванш.");
-                return;
-            }
-            nextRound(`Раунд ${round + 2}. Джонс снова тасует напёрстки.`);
-        }, 1300);
+        } else {
+            dispatch({ type: "adjust-debt", delta: 15 });
+            playSfx("curse");
+            setGameMessage(
+                `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}] при ставке ${currentBid.qty}. Джонс забирает раунд (+15 лет к службе).`
+            );
+        }
     };
 
-    const scheduleCue = () => {
-        if (!duelAlive.current) {
+    const raiseBid = (nextQty: number, nextFace: number) => {
+        if (dicePhase !== "bidding") return;
+        const nextBid = { qty: nextQty, face: nextFace };
+        // Jones decides whether to call player a liar or counter-raise
+        const actual = countFaceWithOnes([...playerDice, ...jonesDice], nextBid.face);
+        const jonesDoubts = nextBid.qty >= 4 || (nextBid.qty === 3 && actual < 3 && Math.random() < 0.65);
+
+        if (jonesDoubts || nextBid.qty >= 6) {
+            resolveCall("jones", nextBid);
             return;
         }
-        setCue(false);
-        setDuelMessage("Слушай свист клинка...");
-        duelLater(() => {
-            if (!duelAlive.current) {
-                return;
+
+        // Jones raises by +1 qty or higher face
+        const jRaise =
+            nextBid.face < 6
+                ? { qty: nextBid.qty, face: nextBid.face + 1 }
+                : { qty: Math.min(6, nextBid.qty + 1), face: 2 };
+        setBid(jRaise);
+        playSfx("click");
+        setGameMessage(
+            `Ты поднял до ${nextBid.qty}×[${DICE_FACES[nextBid.face - 1]}]. Джонс отвечает: минимум ${jRaise.qty}×[${DICE_FACES[jRaise.face - 1]}]!`
+        );
+    };
+
+    /* ---- 3-Stance Duel Logic ---- */
+    const nextAttack = (currentHp: number, currentHits: number) => {
+        if (duelTimer.current) window.clearTimeout(duelTimer.current);
+        const stances: Stance[] = ["high", "thrust", "low"];
+        const chosen = stances[Math.floor(Math.random() * stances.length)];
+        setIncoming(chosen);
+        setDuelMessage(STANCE_LABELS[chosen].attack);
+
+        duelTimer.current = window.setTimeout(() => {
+            setIncoming(null);
+            const nextHp = currentHp - 1;
+            setGuardHp(nextHp);
+            dispatch({ type: "adjust-debt", delta: 5 });
+            playSfx("curse");
+            if (nextHp <= 0) {
+                setDuelOn(false);
+                setDuelMessage("Защита пробита! Тич сбил тебя с реи (+5 лет долга). Попробуй снова.");
+            } else {
+                setDuelMessage(`Пропущенный удар! Осталось защиты: ${nextHp}/3.`);
+                duelTimer.current = window.setTimeout(() => nextAttack(nextHp, currentHits), 700);
             }
-            setCue(true);
-            setDuelMessage("Удар! Парируй!");
-            duelLater(() => {
-                if (!duelAlive.current) {
-                    return;
-                }
-                setCue(false);
-                setDuelMessage("Слишком поздно. Призрак заносит клинок снова.");
-                scheduleCue();
-            }, 900);
-        }, 900 + Math.random() * 1300);
+        }, 1250);
     };
 
     const startDuel = () => {
-        if (state.swordWon) {
-            return;
-        }
-        clearDuelTimers();
-        duelAlive.current = true;
-        setDuelOn(true);
+        if (state.swordWon) return;
+        setGuardHp(3);
         setHits(0);
-        scheduleCue();
+        setDuelOn(true);
+        setDuelMessage("Приготовься — Тич поднимает Меч Тритона...");
+        if (duelTimer.current) window.clearTimeout(duelTimer.current);
+        duelTimer.current = window.setTimeout(() => nextAttack(3, 0), 750);
     };
 
-    const parry = () => {
-        if (!cue || !duelAlive.current) {
-            return;
+    const chooseStance = (stance: Stance) => {
+        if (!duelOn || !incoming) return;
+        if (duelTimer.current) window.clearTimeout(duelTimer.current);
+
+        if (stance === incoming) {
+            const nextHits = hits + 1;
+            setHits(nextHits);
+            setIncoming(null);
+            playSfx("sword");
+            if (nextHits >= 3) {
+                setDuelOn(false);
+                dispatch({ type: "win-sword" });
+                setDuelMessage("Третий клинок отбит! Меч Тритона выбит из рук Эдварда Тича.");
+                return;
+            }
+            setDuelMessage(`Чистое парирование (${nextHits}/3)!`);
+            duelTimer.current = window.setTimeout(() => nextAttack(guardHp, nextHits), 700);
+        } else {
+            const nextHp = guardHp - 1;
+            setGuardHp(nextHp);
+            setIncoming(null);
+            dispatch({ type: "adjust-debt", delta: 5 });
+            playSfx("curse");
+            if (nextHp <= 0) {
+                setDuelOn(false);
+                setDuelMessage("Неверная стойка — клинок пробил блок! (+5 лет долга).");
+            } else {
+                setDuelMessage(`Не та стойка! Защита: ${nextHp}/3 (+5 лет долга).`);
+                duelTimer.current = window.setTimeout(() => nextAttack(nextHp, hits), 700);
+            }
         }
-        clearDuelTimers();
-        const next = hits + 1;
-        setHits(next);
-        setCue(false);
-        playSfx("sword");
-        if (next >= 3) {
-            duelAlive.current = false;
-            setDuelMessage("Третий удар. Меч Кровавой Мэри выходит из обломков.");
-            dispatch({ type: "win-sword" });
-            return;
-        }
-        setDuelMessage(`Парировано: ${next}/3. Держи клинок.`);
-        duelLater(scheduleCue, 650);
     };
 
+    /* ---- Ship Flip Pointer ---- */
     const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (state.chestFlipped) {
-            return;
-        }
+        if (state.chestFlipped) return;
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { startX: event.clientX, base: angle };
         setDragging(true);
     };
 
     const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (!drag.current) {
-            return;
-        }
-        const next = Math.max(
-            0,
-            Math.min(180, drag.current.base + (event.clientX - drag.current.startX) * 0.9)
-        );
+        if (!drag.current) return;
+        const next = Math.max(0, Math.min(180, drag.current.base + (event.clientX - drag.current.startX) * 0.9));
         setAngle(next);
     };
 
     const onPointerUp = () => {
-        if (!drag.current) {
-            return;
-        }
+        if (!drag.current) return;
         drag.current = null;
         setDragging(false);
-        if (angle > 90) {
+        if (angle > 110) {
             setAngle(180);
             if (!state.chestFlipped) {
                 dispatch({ type: "flip-chest" });
@@ -778,8 +852,7 @@ function ActTwo() {
                         <DutchmanArt angle={angle} dragging={dragging} />
                     </div>
                     <p className={styles.dragHint}>
-                        Потяни корабль в сторону или нажми кнопку. После переворота под килем
-                        покажется сундук.
+                        Потяни корпус «Голландца» вправо до 180°, чтобы перевернуть корабль и добраться до сундука.
                     </p>
                 </div>
             }
@@ -787,52 +860,51 @@ function ActTwo() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.chestFlipped ? "good" : "calm"}>
                     <Anchor size={14} />
-                    {state.chestFlipped ? "Корабль перевёрнут" : "Корабль стоит килем вверх"}
+                    {state.chestFlipped ? "Корабль перевёрнут" : "На киле"}
                 </span>
                 <span className={styles.chip} data-tone={state.chestKeyWon ? "good" : "danger"}>
                     <KeyRound size={14} />
-                    {state.chestKeyWon ? "Ключ выигран" : "Ключ у Джонса"}
+                    {state.chestKeyWon ? "Ключ у тебя" : "Ключ у Джонса"}
                 </span>
                 <span className={styles.chip} data-tone={state.heartTaken ? "good" : "calm"}>
                     <Heart size={14} />
-                    {state.heartTaken ? "Сердце в шкатулке" : "Сундук закрыт"}
+                    {state.heartTaken ? "Сердце в шкатулке" : "Сундук заперт"}
                 </span>
             </div>
 
-            <button
-                type="button"
-                className={styles.button}
-                data-variant="primary"
-                disabled={state.chestFlipped}
-                onClick={() => {
-                    dispatch({ type: "flip-chest" });
-                    setAngle(180);
-                    playSfx("thunder");
-                }}
-            >
-                {state.chestFlipped ? "Корабль уже перевёрнут" : "Перевернуть корабль"}
-            </button>
+            {!state.chestFlipped ? (
+                <button
+                    type="button"
+                    className={styles.button}
+                    data-variant="primary"
+                    onClick={() => {
+                        dispatch({ type: "flip-chest" });
+                        setAngle(180);
+                        playSfx("thunder");
+                    }}
+                >
+                    Раскачать и перевернуть на 180°
+                </button>
+            ) : null}
 
             {state.chestFlipped ? (
                 <div className={styles.chestPanel} data-open={state.heartTaken}>
                     <div className={styles.chestArt} aria-hidden>
                         <span className={styles.chestLid} />
                         <span className={styles.chestBody} />
-                        <span className={styles.chestLock}>{state.heartTaken ? "◆" : "◈"}</span>
+                        <span className={styles.chestLock}>
+                            {state.heartTaken ? <Check size={14} /> : <Lock size={14} />}
+                        </span>
                     </div>
                     <div className={styles.chestText}>
                         <strong>
                             {state.heartTaken
-                                ? "Сундук пуст. Сердце у тебя."
+                                ? "Сундук пуст. Сердце Джонса бьётся в твоих руках."
                                 : state.chestKeyWon
-                                  ? "Ключ подходит. Сундук открыт."
-                                  : "Замок держит. Нужен ключ из игры Джонса."}
+                                  ? "Ключ подходит. Внутри ещё живое сердце."
+                                  : "Замок держит. Обыграй Джонса в кости лжеца."}
                         </strong>
-                        <span>
-                            {state.heartTaken
-                                ? "Стук сердца слышно даже сквозь палубу."
-                                : "Ключ нельзя найти или выковать. Только выиграть."}
-                        </span>
+                        <span>Долг «Голландцу»: {state.debtYears} лет службы</span>
                         {state.chestKeyWon && !state.heartTaken ? (
                             <button
                                 type="button"
@@ -843,32 +915,26 @@ function ActTwo() {
                                     playSfx("heart");
                                 }}
                             >
-                                Открыть сундук и забрать сердце
+                                Вынуть сердце
                             </button>
-                        ) : null}
-                        {state.heartTaken ? (
-                            <span className={styles.heartBadge}>
-                                <Heart size={16} /> Сердце Джонса
-                            </span>
                         ) : null}
                     </div>
                 </div>
             ) : null}
 
+            {/* Real Liar's Dice */}
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Игра «верю не верю»</span>
-                    <span className={styles.counter}>
-                        Победы: {wins}/2 · Раунд {Math.min(round + 1, 3)}/3
-                    </span>
+                    <span className={styles.microLabel}>Кости лжеца · Долг: {state.debtYears} лет</span>
+                    <span className={styles.counter}>Победы: {wins}/2</span>
                 </div>
 
                 {state.chestKeyWon ? (
                     <RewardCard
                         tone="good"
-                        icon={<KeyRound size={22} />}
+                        icon={<KeyRound size={20} />}
                         title="Ключ от сундука мертвеца"
-                        note="Джонс проиграл честно. Почти честно."
+                        note="Джонс проиграл в свою же игру."
                     />
                 ) : (
                     <div className={styles.gamePanel}>
@@ -876,117 +942,101 @@ function ActTwo() {
                             {gameMessage}
                         </p>
 
-                        {stage === "idle" ? (
+                        {dicePhase !== "idle" ? (
+                            <div className={styles.diceTable}>
+                                <div>
+                                    <span className={styles.microLabel}>Твои кости</span>
+                                    <div className={styles.diceRow}>
+                                        {playerDice.map((val, i) => (
+                                            <span key={i} className={styles.die}>
+                                                {DICE_FACES[val - 1]}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <span className={styles.microLabel}>
+                                        Кости Джонса {activeCharacter.id === "barbossa" && dicePhase === "bidding" ? "(Барбосса подсмотрел 1)" : ""}
+                                    </span>
+                                    <div className={styles.diceRow}>
+                                        {jonesDice.map((val, i) => {
+                                            const show =
+                                                dicePhase === "revealed" ||
+                                                (activeCharacter.id === "barbossa" && i === 0);
+                                            return (
+                                                <span
+                                                    key={i}
+                                                    className={styles.die}
+                                                    data-covered={!show}
+                                                >
+                                                    {show ? DICE_FACES[val - 1] : "?"}
+                                                </span>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
+
+                        {dicePhase === "idle" || dicePhase === "revealed" ? (
                             <button
                                 type="button"
                                 className={styles.button}
                                 data-variant="primary"
-                                onClick={startGame}
+                                onClick={() => dealDiceRound(wins)}
                             >
-                                Начать игру
+                                {dicePhase === "idle" ? "Бросить кости под стаканы" : "Следующий бросок"}
                             </button>
-                        ) : null}
-
-                        {stage === "shells" ? (
-                            <div className={styles.cups} data-shuffling={shuffling}>
-                                {[0, 1, 2].map((index) => (
-                                    <button
-                                        key={index}
-                                        type="button"
-                                        className={styles.cup}
-                                        aria-label={`Напёрсток ${index + 1}`}
-                                        disabled={shuffling}
-                                        onClick={() => pickCup(index)}
-                                    >
-                                        <span className={styles.cupShell} aria-hidden />
-                                        {(reveal || picked !== null) && ball === index ? (
-                                            <span className={styles.cupBall} aria-hidden>
-                                                ●
-                                            </span>
-                                        ) : null}
-                                    </button>
-                                ))}
-                            </div>
-                        ) : null}
-
-                        {stage === "dice" && dice ? (
-                            <div className={styles.dicePanel}>
-                                <div className={styles.diceRow}>
-                                    <span className={styles.die} data-covered="true" aria-label="Кость накрыта">
-                                        ?
-                                    </span>
-                                    <span className={styles.die} data-covered="true" aria-label="Кость накрыта">
-                                        ?
-                                    </span>
-                                </div>
-                                <p className={styles.bodyText}>
-                                    Джонс встряхнул кости и накрыл их ладонью. Он заявляет:
-                                    сумма не меньше <strong>{claim}</strong>. Кости ещё не
-                                    вскрыты.
-                                </p>
-                                <div className={styles.buttonRow}>
-                                    <button
-                                        type="button"
-                                        className={styles.button}
-                                        data-variant="gold"
-                                        onClick={() => callBet(true)}
-                                    >
-                                        Верю
-                                    </button>
+                        ) : (
+                            <div className={styles.buttonRow}>
+                                <button
+                                    type="button"
+                                    className={styles.button}
+                                    data-variant="gold"
+                                    disabled={bid.qty >= 6}
+                                    onClick={() => raiseBid(bid.qty + 1, bid.face)}
+                                >
+                                    Поднять: {bid.qty + 1}×[{DICE_FACES[bid.face - 1]}]
+                                </button>
+                                {bid.face < 6 ? (
                                     <button
                                         type="button"
                                         className={styles.button}
                                         data-variant="ghost"
-                                        onClick={() => callBet(false)}
+                                        onClick={() => raiseBid(bid.qty, bid.face + 1)}
                                     >
-                                        Не верю
+                                        Ставка: {bid.qty}×[{DICE_FACES[bid.face]}]
                                     </button>
-                                </div>
-                                <p className={styles.hintLine}>
-                                    Подсказка Барбоссы: у Джонса дёргается щупальце, когда он
-                                    блефует. Но кости всё равно решают.
-                                </p>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    className={styles.button}
+                                    data-variant="danger"
+                                    onClick={() => resolveCall("player", bid)}
+                                >
+                                    Врёшь, Джонс!
+                                </button>
                             </div>
-                        ) : null}
-
-                        {stage === "done" && dice ? (
-                            <div className={styles.diceRow}>
-                                <span className={styles.die} aria-label={`Кость ${dice[0]}`}>
-                                    {DICE_FACES[dice[0] - 1]}
-                                </span>
-                                <span className={styles.die} aria-label={`Кость ${dice[1]}`}>
-                                    {DICE_FACES[dice[1] - 1]}
-                                </span>
-                                <span className={styles.diceTotal}>{dice[0] + dice[1]}</span>
-                            </div>
-                        ) : null}
-
-                        {stage === "done" && wins < 2 ? (
-                            <button
-                                type="button"
-                                className={styles.button}
-                                data-variant="ghost"
-                                onClick={startGame}
-                            >
-                                Реванш
-                            </button>
-                        ) : null}
+                        )}
                     </div>
                 )}
             </div>
 
+            {/* Real 3-Stance Duel */}
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Дуэль за меч</span>
-                    <span className={styles.counter}>Парирования: {hits}/3</span>
+                    <span className={styles.microLabel}>Дуэль на реях · Эдвард Тич</span>
+                    <span className={styles.counter}>
+                        Парирования: {hits}/3 · Блок: {guardHp}/3
+                    </span>
                 </div>
 
                 {state.swordWon ? (
                     <RewardCard
                         tone="good"
-                        icon={<Sword size={22} />}
-                        title="Меч Кровавой Мэри"
-                        note="Оригинальный артефакт страницы. Рубит оковы карты в третьем акте."
+                        icon={<Sword size={20} />}
+                        title="Меч Тритона"
+                        note="Клинок Чёрной Бороды с сапфиром Тритона в твоих ножнах."
                     />
                 ) : (
                     <div className={styles.duelPanel}>
@@ -1000,19 +1050,24 @@ function ActTwo() {
                                 data-variant="primary"
                                 onClick={startDuel}
                             >
-                                Начать дуэль
+                                Скрестить клинки с Тичем
                             </button>
                         ) : (
-                            <button
-                                type="button"
-                                className={styles.parryButton}
-                                data-cue={cue}
-                                disabled={!cue}
-                                onClick={parry}
-                            >
-                                <Sword size={20} />
-                                {cue ? "Парировать!" : "Ждать удар"}
-                            </button>
+                            <div className={styles.stanceGrid}>
+                                {(["high", "thrust", "low"] as Stance[]).map((st) => (
+                                    <button
+                                        key={st}
+                                        type="button"
+                                        className={styles.parryButton}
+                                        data-cue={incoming === st}
+                                        disabled={!incoming}
+                                        onClick={() => chooseStance(st)}
+                                    >
+                                        <Shield size={16} />
+                                        {STANCE_LABELS[st].counter}
+                                    </button>
+                                ))}
+                            </div>
                         )}
                     </div>
                 )}
@@ -1024,60 +1079,78 @@ function ActTwo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Act III: map, nine pieces of eight and Calypso                            */
+/*  Act III: Rotating Concentric Star Map («Которую мужу не прочесть»)       */
 /* -------------------------------------------------------------------------- */
 
-function MapArt({ readable }: { readable: boolean }) {
+function MapArt({
+    readable,
+    rings,
+}: {
+    readable: boolean;
+    rings: [number, number, number];
+}) {
     return (
         <div className={styles.mapArt} data-readable={readable}>
-            <div className={styles.mapBook} aria-hidden>
-                <span className={styles.mapSpine} />
-                <span className={styles.mapPages} />
-                <div className={styles.mapCover}>
-                    <span className={styles.mapCoverFrame} />
-                    <svg className={styles.mapStars} viewBox="0 0 240 300" preserveAspectRatio="none">
-                        <g className={styles.mapConstellation}>
-                            <path d="M34 220 L58 176 L92 188 L112 134 L146 150 L170 86 L208 104" />
-                            <path d="M58 176 L76 96 L112 134" />
-                            <path d="M146 150 L160 206 L198 198 L208 104" />
-                            <path d="M92 188 L98 246 L160 206" />
-                            <path d="M112 134 L146 150 L170 86" />
+            <svg viewBox="0 0 300 300" className={styles.starMapSvg} aria-hidden>
+                <defs>
+                    <radialGradient id="saoMapGrad" cx="50%" cy="50%" r="52%">
+                        <stop offset="0%" stopColor="#261f16" />
+                        <stop offset="75%" stopColor="#14100c" />
+                        <stop offset="100%" stopColor="#090807" />
+                    </radialGradient>
+                </defs>
+                <circle cx="150" cy="150" r="142" fill="url(#saoMapGrad)" stroke="rgba(197,160,89,0.38)" strokeWidth="2" />
+                {/* Fixed North Meridian Target */}
+                <line x1="150" y1="6" x2="150" y2="28" stroke="#b82c25" strokeWidth="2.5" />
+
+                {/* Outer Ring */}
+                <g transform={`rotate(${rings[0]} 150 150)`} style={{ transition: "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                    <circle cx="150" cy="150" r="126" fill="none" stroke="rgba(197,160,89,0.4)" strokeWidth="1.5" strokeDasharray="6 4" />
+                    <polygon points="150,18 145,30 155,30" fill="#dec794" />
+                    <path d="M90 52 L150 28 L210 52" fill="none" stroke="rgba(222,199,148,0.45)" strokeWidth="1" />
+                </g>
+
+                {/* Middle Ocean Currents Ring */}
+                <g transform={`rotate(${rings[1]} 150 150)`} style={{ transition: "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                    <circle cx="150" cy="150" r="94" fill="none" stroke="rgba(124,168,150,0.45)" strokeWidth="1.4" />
+                    <polygon points="150,50 146,62 154,62" fill="#9bc7b5" />
+                    <path
+                        d="M150 56 C205 60 238 110 228 168 C216 218 156 244 102 222"
+                        fill="none"
+                        stroke="rgba(124,168,150,0.3)"
+                        strokeWidth="1.2"
+                        strokeDasharray="3 5"
+                    />
+                </g>
+
+                {/* Inner Star Ruby Ring */}
+                <g transform={`rotate(${rings[2]} 150 150)`} style={{ transition: "transform 340ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                    <circle cx="150" cy="150" r="58" fill="#18120c" stroke="rgba(197,160,89,0.55)" strokeWidth="1.6" />
+                    <polygon points="150,86 146,98 154,98" fill="#cf463f" />
+                    {readable ? (
+                        <g stroke="#dec794" strokeWidth="1.1" fill="#ebe4d6">
+                            <path d="M124 170 L138 134 L150 144 L168 118 L178 158" fill="none" />
+                            <circle cx="124" cy="170" r="2.2" />
+                            <circle cx="138" cy="134" r="2" />
+                            <circle cx="150" cy="144" r="2.5" />
+                            <circle cx="168" cy="118" r="2.2" />
+                            <circle cx="178" cy="158" r="2" />
                         </g>
-                        <g className={styles.mapStarDots}>
-                            <circle cx="34" cy="220" r="2.4" />
-                            <circle cx="58" cy="176" r="1.8" />
-                            <circle cx="76" cy="96" r="2.2" />
-                            <circle cx="92" cy="188" r="1.6" />
-                            <circle cx="112" cy="134" r="2.8" />
-                            <circle cx="146" cy="150" r="1.7" />
-                            <circle cx="160" cy="206" r="2.1" />
-                            <circle cx="170" cy="86" r="2.5" />
-                            <circle cx="198" cy="198" r="1.6" />
-                            <circle cx="208" cy="104" r="2.2" />
-                            <circle cx="98" cy="246" r="1.5" />
-                        </g>
-                    </svg>
-                    <span className={styles.mapRuby}>
-                        <i />
-                    </span>
-                    <span className={styles.mapCoverTitle}>
-                        Которую
-                        <br />
-                        <em>мужу</em> не прочесть
-                    </span>
-                    <span className={styles.mapCoverFooter}>Рубин · звёздная карта</span>
-                </div>
-            </div>
+                    ) : null}
+                    <circle cx="150" cy="150" r="10" fill="#8e241f" stroke="#dec794" strokeWidth="1.2" />
+                </g>
+            </svg>
+
             <div className={styles.mapText} data-visible={readable}>
                 {readable ? (
                     <>
-                        <span>Мальстрём · девять песо · грот трезубца</span>
-                        <span>Флот Салазара виден только в отражении</span>
+                        <span>Полярный меридиан · Грот Трезубца</span>
+                        <span>Выровняй все три кольца карты на 0°</span>
                     </>
                 ) : (
                     <>
-                        <span>Рубин помнит небо</span>
-                        <span>но молчит для мужчины</span>
+                        <span>«Которую мужу не прочесть»</span>
+                        <span>Звёздный рубин молчит для мужчины</span>
                     </>
                 )}
             </div>
@@ -1089,18 +1162,40 @@ function ActThree() {
     const { state, dispatch, activeCharacter } = useGame();
     const hasAllPezo = state.pezo.length >= PEZO.length;
     const women = CHARACTERS.filter((character) => character.female).slice(0, 5);
+    const [rings, setRings] = useState<[number, number, number]>(
+        state.mapUnlocked ? [0, 0, 0] : [90, 270, 180]
+    );
+
+    const aligned = rings[0] === 0 && rings[1] === 0 && rings[2] === 0;
+
+    const turnChart = (idx: 0 | 1 | 2, delta: number) => {
+        if (!activeCharacter.female || !state.swordWon || state.mapUnlocked) return;
+        playSfx("click");
+        setRings((prev) => {
+            const next: [number, number, number] = [...prev] as [number, number, number];
+            next[idx] = normAngle360(next[idx] + delta);
+            if (idx === 0) {
+                next[1] = normAngle360(next[1] + delta);
+            }
+            if (next[0] === 0 && next[1] === 0 && next[2] === 0) {
+                dispatch({ type: "unlock-map" });
+                playSfx("sword");
+            }
+            return next;
+        });
+    };
 
     return (
         <SceneShell
             act={3}
             art={
                 <div className={styles.artStack}>
-                    <MapArt readable={activeCharacter.female} />
+                    <MapArt readable={activeCharacter.female} rings={rings} />
                     <div className={styles.mapReader}>
                         <Eye size={16} />
                         <span>
-                            Читает: <strong>{activeCharacter.name}</strong> ·{" "}
-                            {activeCharacter.female ? "карта открыта" : "карта молчит"}
+                            На палубе: <strong>{activeCharacter.name}</strong> ·{" "}
+                            {activeCharacter.female ? "звёзды видны" : "карта нечитаема"}
                         </span>
                     </div>
                 </div>
@@ -1109,7 +1204,7 @@ function ActThree() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.mapUnlocked ? "good" : "danger"}>
                     <MapIcon size={14} />
-                    {state.mapUnlocked ? "Замок на книжке разрублен" : "Книжка заперта рубином"}
+                    {state.mapUnlocked ? "Карта расшифрована" : "Кольца карты не сведены"}
                 </span>
                 <span className={styles.chip} data-tone={hasAllPezo ? "good" : "calm"}>
                     <Coins size={14} />
@@ -1117,29 +1212,20 @@ function ActThree() {
                 </span>
                 <span className={styles.chip} data-tone={state.calypsoSummoned ? "good" : "calm"}>
                     <Flame size={14} />
-                    {state.calypsoSummoned ? "Калипсо вызвана" : "Жаровня холодна"}
+                    {state.calypsoSummoned ? "Калипсо на свободе" : "Жаровня холодна"}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Которую мужу не прочесть</h3>
+            <h3 className={styles.blockTitle}>Карта Сяо Фэна · «Которую мужу не прочесть»</h3>
             {!activeCharacter.female ? (
                 <div className={styles.lockPanel}>
-                    <Lock size={20} />
+                    <Lock size={18} />
                     <div>
-                        <strong>Текст рассыпается на символы.</strong>
-                        <p>
-                            Нужен женский персонаж: Элизабет, Тиа Дальма, Анжелика, Карина
-                            или Сирена. Выбери спутницу прямо здесь.
-                        </p>
+                        <strong>Строки рассыпаются под мужским взглядом.</strong>
+                        <p>Позови спутницу, чтобы проявить созвездия на диске:</p>
                     </div>
                 </div>
-            ) : (
-                <p className={styles.bodyText}>
-                    Рубин на переплёте вспыхивает, и звёздная карта проступает на коже.
-                    Линия ведёт через мальстрём к гроту, где лежит трезубец Посейдона.
-                    Последняя строка пока пуста.
-                </p>
-            )}
+            ) : null}
 
             <div className={styles.readerRow}>
                 {women.map((character) => (
@@ -1162,25 +1248,51 @@ function ActThree() {
                 state.mapUnlocked ? (
                     <RewardCard
                         tone="good"
-                        icon={<MapIcon size={22} />}
-                        title="Карта открыта"
-                        note="Звёздная карта на рубине проявила маршрут к мальстрёму и гроту трезубца."
+                        icon={<Compass size={20} />}
+                        title="Меридиан к Краю света открыт"
+                        note="Внешнее кольцо, течения и звёздный рубин совпали на 0°."
                     />
+                ) : !state.swordWon ? (
+                    <p className={styles.hintLine}>
+                        Замок карты держит сталь — сначала добудь Меч Тритона во II акте.
+                    </p>
                 ) : (
-                    <button
-                        type="button"
-                        className={styles.button}
-                        data-variant="primary"
-                        disabled={!state.swordWon}
-                        onClick={() => {
-                            dispatch({ type: "unlock-map" });
-                            playSfx("sword");
-                        }}
-                    >
-                        {state.swordWon
-                            ? "Разрубить замок на книжке мечом"
-                            : "Нужен меч Кровавой Мэри"}
-                    </button>
+                    <div className={styles.cipherControls}>
+                        <p className={styles.hintLine}>
+                            Поворот Внешнего обода увлекает за собой кольцо Течений. Выведи все три кольца на 0°.
+                        </p>
+                        {[
+                            { idx: 0 as const, label: "Внешний обод (сцеплен с течениями)" },
+                            { idx: 1 as const, label: "Океанские течения" },
+                            { idx: 2 as const, label: "Рубин Полярной звезды" },
+                        ].map((item) => (
+                            <div key={item.idx} className={styles.cipherRow}>
+                                <span>{item.label}</span>
+                                <strong>{rings[item.idx]}°</strong>
+                                <div className={styles.cipherBtns}>
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        onClick={() => turnChart(item.idx, -90)}
+                                        aria-label={`${item.label} влево`}
+                                    >
+                                        <RotateCcw size={14} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        onClick={() => turnChart(item.idx, 90)}
+                                        aria-label={`${item.label} вправо`}
+                                    >
+                                        <RotateCw size={14} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                        {aligned ? (
+                            <span className={styles.counter}>Совпадение найдено!</span>
+                        ) : null}
+                    </div>
                 )
             ) : null}
 
@@ -1198,23 +1310,17 @@ function ActThree() {
                         ))}
                     </div>
                 ) : (
-                    <>
-                        <p className={styles.bodyText}>
-                            Девять песо пиратских лордов лежат в трёх первых актах. Когда
-                            все девять окажутся в жаровне, море ответит.
-                        </p>
-                        <HoldButton
-                            label={hasAllPezo ? "Сжечь девять песо" : "Не хватает песо"}
-                            holdLabel="Жаровня разгорается..."
-                            duration={1600}
-                            disabled={!hasAllPezo}
-                            tone="danger"
-                            onComplete={() => {
-                                dispatch({ type: "summon-calypso" });
-                                playSfx("thunder");
-                            }}
-                        />
-                    </>
+                    <HoldButton
+                        label={hasAllPezo ? "Сжечь девять песо в жаровне" : "Собери все 9 песо"}
+                        holdLabel="Слова освобождения..."
+                        duration={1600}
+                        disabled={!hasAllPezo}
+                        tone="danger"
+                        onComplete={() => {
+                            dispatch({ type: "summon-calypso" });
+                            playSfx("thunder");
+                        }}
+                    />
                 )}
             </div>
 
@@ -1222,34 +1328,28 @@ function ActThree() {
                 <div className={styles.subHead}>
                     <span className={styles.microLabel}>Мальстрём</span>
                     <span className={styles.counter}>
-                        {state.maelstromPassed ? "Пройден" : "Курс не взят"}
+                        {state.maelstromPassed ? "Пройден" : "Воронка ждёт"}
                     </span>
                 </div>
                 {state.maelstromPassed ? (
                     <RewardCard
                         tone="good"
-                        icon={<Waves size={22} />}
+                        icon={<Waves size={20} />}
                         title="Мальстрём пройден"
-                        note="«Жемчужина» вышла к гроту. Впереди источник и две чаши."
+                        note="Корабль вырвался из бездны к Бухте Белой Пены."
                     />
                 ) : (
-                    <>
-                        <p className={styles.bodyText}>
-                            Удерживай штурвал, пока воронка не вытолкнет корабль. Кнопка
-                            работает и пальцем, и мышью.
-                        </p>
-                        <HoldButton
-                            label="Держать штурвал"
-                            holdLabel="Воронка тянет вниз..."
-                            duration={3200}
-                            disabled={!state.calypsoSummoned}
-                            tone="sea"
-                            onComplete={() => {
-                                dispatch({ type: "pass-maelstrom" });
-                                playSfx("thunder");
-                            }}
-                        />
-                    </>
+                    <HoldButton
+                        label="Удержать штурвал в мальстрёме"
+                        holdLabel="Вода смыкается..."
+                        duration={2800}
+                        disabled={!state.calypsoSummoned}
+                        tone="sea"
+                        onComplete={() => {
+                            dispatch({ type: "pass-maelstrom" });
+                            playSfx("thunder");
+                        }}
+                    />
                 )}
             </div>
         </SceneShell>
@@ -1257,7 +1357,7 @@ function ActThree() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Act IV: mermaid tear and two chalices                                     */
+/*  Act IV: Siren Encounter & Forensic Chalice Deduction                      */
 /* -------------------------------------------------------------------------- */
 
 function GrottoArt({ tear, chalice }: { tear: boolean; chalice: string | null }) {
@@ -1265,13 +1365,13 @@ function GrottoArt({ tear, chalice }: { tear: boolean; chalice: string | null })
         <div className={styles.artGrotto}>
             <span className={styles.grottoWater} aria-hidden />
             <svg viewBox="0 0 420 260" className={styles.grottoSvg} aria-hidden>
-                <path d="M0 200c60-18 110 12 170 0s110-24 170-6 80 10 80 10v56H0z" fill="#0b0f0d" />
-                <path d="M30 200c30-46 60-70 96-70s60 30 72 70z" fill="#111712" />
-                <path d="M290 200c14-40 40-64 70-64s44 28 52 64z" fill="#111712" />
+                <path d="M0 200c60-18 110 12 170 0s110-24 170-6 80 10 80 10v56H0z" fill="#09090b" />
+                <path d="M30 200c30-46 60-70 96-70s60 30 72 70z" fill="#121114" />
+                <path d="M290 200c14-40 40-64 70-64s44 28 52 64z" fill="#121114" />
                 <path
                     d="M210 40v96M190 60l20 18 20-18M198 90h24"
-                    stroke="rgba(232,223,200,.5)"
-                    strokeWidth="3"
+                    stroke="rgba(222,199,148,.45)"
+                    strokeWidth="2.5"
                     fill="none"
                 />
             </svg>
@@ -1293,9 +1393,50 @@ function ActFour() {
     const [step, setStep] = useState(0);
     const [reply, setReply] = useState("");
     const [wrong, setWrong] = useState(false);
+    const [clues, setClues] = useState<string[]>([]);
 
     const current = MERMAID_STEPS[Math.min(step, MERMAID_STEPS.length - 1)];
     const trust = state.mermaidTrust;
+    // Left chalice is the tear chalice when coinSpot is "cabin", otherwise Right chalice
+    const tearSide: "left" | "right" = state.coinSpot === "cabin" ? "left" : "right";
+
+    const inspectChalice = (type: "condensation" | "weight" | "moonlight") => {
+        playSfx("click");
+        if (type === "condensation" && !clues.some((c) => c.startsWith("Роса"))) {
+            setClues((prev) => [
+                ...prev,
+                tearSide === "left"
+                    ? "Роса: на ЛЕВОЙ чаше выступила ледяная морская испарина; правая суха."
+                    : "Роса: ПРАВАЯ чаша покрылась холодной испариной; левая сухая на ощупь.",
+            ]);
+        } else if (type === "weight" && !clues.some((c) => c.startsWith("Вес"))) {
+            setClues((prev) => [
+                ...prev,
+                tearSide === "left"
+                    ? "Вес: ЛЕВАЯ чаша чуть тяжелее на весах ладони — внутри плотная капля."
+                    : "Вес: ПРАВАЯ чаша оттягивает ладонь сильнее, чем левая.",
+            ]);
+        } else if (type === "moonlight" && !clues.some((c) => c.startsWith("Отблеск"))) {
+            setClues((prev) => [
+                ...prev,
+                tearSide === "left"
+                    ? "Отблеск: луна вспыхнула в глубине ЛЕВОЙ чаши."
+                    : "Отблеск: луна преломилась только в ПРАВОЙ чаше.",
+            ]);
+        }
+    };
+
+    const drinkChalice = (side: "left" | "right") => {
+        if (!state.tearCollected) return;
+        if (side === tearSide) {
+            dispatch({ type: "choose-chalice", chalice: "tear" });
+            playSfx("tear");
+        } else {
+            dispatch({ type: "adjust-debt", delta: 25 });
+            dispatch({ type: "choose-chalice", chalice: "empty" });
+            playSfx("curse");
+        }
+    };
 
     return (
         <SceneShell
@@ -1307,18 +1448,11 @@ function ActFour() {
                     Доверие сирены: {trust}/3
                 </span>
                 <span className={styles.chip} data-tone={state.tearCollected ? "good" : "calm"}>
-                    {state.tearCollected ? "Слеза получена" : "Слеза ещё не пролита"}
-                </span>
-                <span className={styles.chip} data-tone={state.chalice ? "good" : "calm"}>
-                    {state.chalice === "tear"
-                        ? "Выбрана чаша со слезой"
-                        : state.chalice === "empty"
-                          ? "Выбрана пустая чаша"
-                          : "Чаши ждут выбора"}
+                    {state.tearCollected ? "Слеза получена" : "Сирена ждёт"}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Сирена у источника</h3>
+            <h3 className={styles.blockTitle}>Бухта Белой Пены</h3>
             {!state.tearCollected && step < MERMAID_STEPS.length ? (
                 <div className={styles.dialog}>
                     <p className={styles.dialogLine}>{current.line}</p>
@@ -1336,7 +1470,8 @@ function ActFour() {
                                         setWrong(false);
                                         playSfx("tear");
                                     } else {
-                                        setReply(option.reply);
+                                        dispatch({ type: "adjust-debt", delta: 10 });
+                                        setReply(`${option.reply} (+10 лет долга).`);
                                         setWrong(true);
                                         playSfx("curse");
                                     }
@@ -1350,13 +1485,6 @@ function ActFour() {
                         {reply}
                     </p>
                 </div>
-            ) : null}
-
-            {!state.tearCollected && step >= MERMAID_STEPS.length ? (
-                <p className={styles.bodyText}>
-                    Сирена молчит и держит ладонь открытой. Слеза уже выступила — её
-                    нужно принять, а не выпросить.
-                </p>
             ) : null}
 
             {trust >= MERMAID_TRUST_GOAL && !state.tearCollected ? (
@@ -1376,60 +1504,75 @@ function ActFour() {
             {state.tearCollected ? (
                 <RewardCard
                     tone="good"
-                    icon={<Sparkles size={22} />}
-                    title="Слеза сирены"
-                    note="Капля проявила последнюю строку карты: координаты грота трезубца."
+                    icon={<Sparkles size={20} />}
+                    title="Слеза сирены получена"
+                    note="Две серебряные чаши Понсе де Леона выглядят одинаково. Осмотри их, прежде чем пить."
                 />
             ) : null}
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Две чаши источника</span>
-                    <span className={styles.counter}>Выбор влияет на эпилог</span>
+                    <span className={styles.microLabel}>Две чаши Источника (осмотр перед выбором)</span>
+                    <span className={styles.counter}>Улики: {clues.length}/3</span>
                 </div>
+
+                {state.tearCollected ? (
+                    <div className={styles.buttonRow}>
+                        <button
+                            type="button"
+                            className={styles.readerButton}
+                            onClick={() => inspectChalice("condensation")}
+                        >
+                            Проверить испарину
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.readerButton}
+                            onClick={() => inspectChalice("weight")}
+                        >
+                            Взвесить в ладони
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.readerButton}
+                            onClick={() => inspectChalice("moonlight")}
+                        >
+                            Поднести к луне
+                        </button>
+                    </div>
+                ) : null}
+
+                {clues.length ? (
+                    <div className={styles.calypso}>
+                        {clues.map((c) => (
+                            <p key={c}>{c}</p>
+                        ))}
+                    </div>
+                ) : null}
+
                 <div className={styles.chaliceGrid}>
                     <button
                         type="button"
                         className={styles.chaliceCard}
-                        data-chosen={state.chalice === "tear"}
-                        disabled={!state.tearCollected}
-                        onClick={() => {
-                            dispatch({ type: "choose-chalice", chalice: "tear" });
-                            playSfx("tear");
-                        }}
+                        data-chosen={state.chalice !== null && tearSide === "left" && state.chalice === "tear"}
+                        disabled={!state.tearCollected || state.chalice !== null}
+                        onClick={() => drinkChalice("left")}
                     >
-                        <span className={styles.chaliceIcon} aria-hidden>
-                            <span className={styles.chaliceShape} data-filled data-chosen={state.chalice === "tear"}>
-                                <i />
-                            </span>
-                        </span>
-                        <strong>Чаша со слезой</strong>
-                        <span>Молодость, светлый эпилог и капля моря на дне.</span>
+                        <strong>Левая чаша</strong>
+                        <span>Серебро потемнело от времени. Выпей, если уверен в уликах.</span>
                     </button>
                     <button
                         type="button"
                         className={styles.chaliceCard}
-                        data-chosen={state.chalice === "empty"}
-                        disabled={!state.tearCollected}
-                        onClick={() => {
-                            dispatch({ type: "choose-chalice", chalice: "empty" });
-                            playSfx("heart");
-                        }}
+                        data-chosen={state.chalice !== null && tearSide === "right" && state.chalice === "tear"}
+                        disabled={!state.tearCollected || state.chalice !== null}
+                        onClick={() => drinkChalice("right")}
                     >
-                        <span className={styles.chaliceIcon} aria-hidden>
-                            <span className={styles.chaliceShape} data-chosen={state.chalice === "empty"}>
-                                <i />
-                            </span>
-                        </span>
-                        <strong>Пустая чаша</strong>
-                        <span>Часы жизни, тяжёлый свет и вопрос без ответа.</span>
+                        <strong>Правая чаша</strong>
+                        <span>Серебро холодное, края без единой гравировки.</span>
                     </button>
                 </div>
-                {!state.tearCollected ? (
-                    <p className={styles.hintLine}>
-                        Чаши откроются, когда сирена доверится тебе и отдаст слезу.
-                    </p>
-                ) : null}
+
                 {state.chalice ? (
                     <div className={styles.epilogueCard} data-tone={state.chalice}>
                         <strong>{EPILOGUE[state.chalice].title}</strong>
@@ -1442,30 +1585,54 @@ function ActFour() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Act V: mirror fleet and the trident                                       */
+/*  Act V: Tactical 3x4 Mirror Sea-Grid («Безмолвная Мария») & Trident       */
 /* -------------------------------------------------------------------------- */
 
-function FleetArt({ mirror, passed }: { mirror: boolean; passed: boolean }) {
+function FleetArt({
+    mirror,
+    shipPos,
+    safeRows,
+}: {
+    mirror: boolean;
+    shipPos: { col: number; row: number };
+    safeRows: [number, number, number, number];
+}) {
+    const cols = [0, 1, 2, 3];
+    const rows = [0, 1, 2];
+
     return (
-        <div className={styles.artFleet} data-mirror={mirror} data-passed={passed}>
-            <span className={styles.fleetMoon} aria-hidden />
-            <div className={styles.fleetGhosts} aria-hidden>
-                {[16, 42, 68].map((left, index) => (
-                    <span
-                        key={left}
-                        className={styles.ghostShip}
-                        style={{ left: `${left}%`, top: `${18 + index * 14}%` }}
-                    >
-                        <svg viewBox="0 0 120 80">
-                            <path d="M10 56h100l-10 12H22z" fill="currentColor" />
-                            <path d="M60 8v46M34 22v34M86 26v30" stroke="currentColor" strokeWidth="4" />
-                            <path d="M60 12c12 6 20 14 20 26-7-3-13-5-20-5z" fill="currentColor" />
-                        </svg>
-                    </span>
-                ))}
+        <div className={styles.artFleet} data-mirror={mirror}>
+            <div className={styles.fleetGridHeader}>
+                <span>{mirror ? "Отражение в чёрной воде: мачты видны" : "Туман Дьявольского треугольника"}</span>
             </div>
-            <span className={styles.fleetWater} aria-hidden />
-            <span className={styles.fleetReflection} aria-hidden />
+            <div className={styles.seaTacticalGrid}>
+                {rows.map((r) =>
+                    cols.map((c) => {
+                        const isShip = shipPos.col === c && shipPos.row === r;
+                        const isStart = c === 0;
+                        const hasMast = c > 0 && safeRows[c] !== r;
+                        return (
+                            <div
+                                key={`${c}-${r}`}
+                                className={styles.seaCell}
+                                data-ship={isShip}
+                                data-mast={mirror && hasMast}
+                                data-clear={mirror && !hasMast && !isStart}
+                            >
+                                {isShip ? (
+                                    <Anchor size={16} />
+                                ) : mirror && hasMast ? (
+                                    <Skull size={14} />
+                                ) : null}
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+            <p className={styles.dragHint}>
+                Слева — «Жемчужина» (ряд {shipPos.row + 1}, колонка {shipPos.col + 1}/4). Включи зеркало,
+                чтобы увидеть в отражении затопленные реи «Безмолвной Марии».
+            </p>
         </div>
     );
 }
@@ -1473,30 +1640,58 @@ function FleetArt({ mirror, passed }: { mirror: boolean; passed: boolean }) {
 function ActFive() {
     const { state, dispatch, activeCharacter } = useGame();
     const [mirror, setMirror] = useState(false);
+    const [shipPos, setShipPos] = useState<{ col: number; row: number }>({ col: 0, row: 1 });
     const [fleetMessage, setFleetMessage] = useState(
-        "Включи зеркало: только в отражении видно, где проходят мачты."
+        "Проведи корабль от колонки 1 к колонке 4. Черепа в зеркале — скрытые мачты «Безмолвной Марии»."
+    );
+
+    // Deterministic safe row per column [col0=any, col1, col2, col3]
+    const safeRows = useMemo<[number, number, number, number]>(
+        () =>
+            state.coinSpot === "hull"
+                ? [1, 0, 2, 1]
+                : state.coinSpot === "cabin"
+                  ? [1, 2, 0, 2]
+                  : [1, 1, 2, 0],
+        [state.coinSpot]
     );
 
     const canTake = state.mapUnlocked && state.pezo.length >= PEZO.length && state.tearCollected;
     const isCarina = activeCharacter.id === "carina";
 
+    const steerStep = (targetRow: number) => {
+        if (state.fleetPassed) return;
+        const nextCol = shipPos.col + 1;
+        if (safeRows[nextCol] !== targetRow) {
+            dispatch({ type: "adjust-debt", delta: 15 });
+            setShipPos({ col: 0, row: 1 });
+            setFleetMessage(
+                `Удар о призрачную мачту «Безмолвной Марии» в колонке ${nextCol + 1}! (+15 лет долга). Отбросило назад.`
+            );
+            playSfx("curse");
+            return;
+        }
+        if (nextCol >= 3) {
+            setShipPos({ col: 3, row: targetRow });
+            dispatch({ type: "pass-fleet" });
+            setFleetMessage("Треугольник позади! «Безмолвная Мария» осталась в отражении.");
+            playSfx("thunder");
+            return;
+        }
+        setShipPos({ col: nextCol, row: targetRow });
+        setFleetMessage(`Чистая вода (колонка ${nextCol + 1}/4). Выбирай следующий курс.`);
+        playSfx("click");
+    };
+
     return (
         <SceneShell
             act={5}
-            art={<FleetArt mirror={mirror} passed={state.fleetPassed} />}
+            art={<FleetArt mirror={mirror} shipPos={shipPos} safeRows={safeRows} />}
         >
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.fleetPassed ? "good" : "calm"}>
                     <Eye size={14} />
-                    {state.fleetPassed ? "Флот Салазара пройден" : "Флот в отражении"}
-                </span>
-                <span className={styles.chip} data-tone={state.tridentOwned ? "good" : "calm"}>
-                    <Waves size={14} />
-                    {state.tridentOwned
-                        ? state.tridentBroken
-                            ? "Трезубец сломан"
-                            : "Трезубец собран"
-                        : "Трезубец не найден"}
+                    {state.fleetPassed ? "«Безмолвная Мария» пройдена" : `Курс: колонка ${shipPos.col + 1}/4`}
                 </span>
                 <span className={styles.chip} data-tone={state.tridentBroken ? "good" : "danger"}>
                     <Skull size={14} />
@@ -1504,7 +1699,7 @@ function ActFive() {
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Проход сквозь флот Салазара</h3>
+            <h3 className={styles.blockTitle}>Навигация сквозь «Безмолвную Марию»</h3>
             <div className={styles.mirrorBar}>
                 <button
                     type="button"
@@ -1517,49 +1712,38 @@ function ActFive() {
                     aria-pressed={mirror}
                 >
                     <Eye size={16} />
-                    {mirror ? "Зеркало включено" : "Включить зеркало"}
+                    {mirror ? "Зеркало включено" : "Включить зеркало воды"}
                 </button>
-                <span className={styles.hintLine}>
-                    Безопасен проход, где в отражении нет мачты.
-                </span>
             </div>
 
             {!state.fleetPassed ? (
-                <div className={styles.gapGrid}>
-                    {[0, 1, 2].map((index) => (
+                <div className={styles.buttonRow}>
+                    {[
+                        { row: 0, label: `В верхний ряд (кол. ${shipPos.col + 2})` },
+                        { row: 1, label: `В средний ряд (кол. ${shipPos.col + 2})` },
+                        { row: 2, label: `В нижний ряд (кол. ${shipPos.col + 2})` },
+                    ].map((opt) => (
                         <button
-                            key={index}
+                            key={opt.row}
                             type="button"
-                            className={styles.gap}
-                            data-safe={index === 1}
+                            className={styles.button}
+                            data-variant="ghost"
                             disabled={!mirror}
-                            onClick={() => {
-                                if (index === 1) {
-                                    dispatch({ type: "pass-fleet" });
-                                    setFleetMessage("Проход найден. Флот остаётся позади, в отражении.");
-                                    playSfx("thunder");
-                                } else {
-                                    setFleetMessage("Призрачная мачта проходит сквозь корпус. Ищи другой проход.");
-                                    playSfx("curse");
-                                }
-                            }}
+                            onClick={() => steerStep(opt.row)}
                         >
-                            <span className={styles.gapMast} aria-hidden>
-                                {index === 1 ? "◇" : "┼"}
-                            </span>
-                            <strong>Проход {index + 1}</strong>
-                            <span>{index === 1 ? "Чистое отражение" : "Тень мачты"}</span>
+                            {opt.label}
                         </button>
                     ))}
                 </div>
             ) : (
                 <RewardCard
                     tone="good"
-                    icon={<Check size={22} />}
-                    title="Флот пройден"
-                    note="«Молчаливая Мария» осталась в зеркале. Грот трезубца открыт."
+                    icon={<Check size={20} />}
+                    title="Дьявольский треугольник пройден"
+                    note="«Безмолвная Мария» осталась за кормой. Грот Посейдона открыт."
                 />
             )}
+
             <p className={styles.liveLine} aria-live="polite">
                 {fleetMessage}
             </p>
@@ -1573,44 +1757,45 @@ function ActFive() {
                 </div>
 
                 {!state.tridentOwned ? (
-                    <>
-                        <p className={styles.bodyText}>
-                            Трезубец лежит на постаменте. Взять его может любой, но сломать
-                            способна только Карина: она читает звёзды и знает, где проходит
-                            трещина.
-                        </p>
-                        <button
-                            type="button"
-                            className={styles.button}
-                            data-variant="primary"
-                            disabled={!state.fleetPassed || !canTake}
-                            onClick={() => {
-                                dispatch({ type: "take-trident" });
-                                playSfx("thunder");
-                            }}
-                        >
-                            {state.fleetPassed
-                                ? canTake
-                                    ? "Взять трезубец"
-                                    : "Не хватает карты, песо или слезы"
-                                : "Сначала пройди флот"}
-                        </button>
-                    </>
+                    <button
+                        type="button"
+                        className={styles.button}
+                        data-variant="primary"
+                        disabled={!state.fleetPassed || !canTake}
+                        onClick={() => {
+                            dispatch({ type: "take-trident" });
+                            playSfx("thunder");
+                        }}
+                    >
+                        {state.fleetPassed
+                            ? canTake
+                                ? "Взять Трезубец Посейдона"
+                                : "Не хватает карты, песо или слезы"
+                            : "Сначала пройди «Безмолвную Марию»"}
+                    </button>
                 ) : (
                     <div className={styles.tridentPanel} data-broken={state.tridentBroken}>
                         <span className={styles.tridentArt} aria-hidden>
-                            ⚡
+                            <svg viewBox="0 0 48 48" width="32" height="32" fill="none">
+                                <path
+                                    d="M24 4v40M13 10v10c0 6 5 10 11 10s11-4 11-10V10M13 10l-3 5M24 4l-3 6m3-6 3 6M35 10l3 5"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
                         </span>
                         <div>
                             <strong>
                                 {state.tridentBroken
-                                    ? "Трезубец сломан. Проклятия сняты."
-                                    : "Трезубец собран. Проклятия вернулись."}
+                                    ? "Трезубец сломан. Проклятия моря развеяны."
+                                    : "Трезубец собран. Море во власти мёртвых."}
                             </strong>
                             <p>
                                 {state.tridentBroken
-                                    ? "Голландец свободен, источник погас, скелеты не поднимаются даже на затмении."
-                                    : "Собранный трезубец снова держит море в зелёном свете. Это игровое эхо проклятий."}
+                                    ? "«Летучий голландец» свободен, Салазар смертен, затмение бессильно."
+                                    : "Пока трезубец цел, проклятия продолжают жить."}
                             </p>
                             {isCarina ? (
                                 <button
@@ -1652,12 +1837,8 @@ function ActFive() {
 
             {state.tridentBroken && state.chalice ? (
                 <div className={styles.finalCard}>
-                    <strong>Эпилог</strong>
+                    <strong>Эпилог хроники</strong>
                     <p>{EPILOGUE[state.chalice].text}</p>
-                    <p>
-                        Переключатель проклятий остаётся на палубе: собери трезубец, чтобы
-                        вернуть призраков, или сломай его снова.
-                    </p>
                 </div>
             ) : null}
         </SceneShell>
