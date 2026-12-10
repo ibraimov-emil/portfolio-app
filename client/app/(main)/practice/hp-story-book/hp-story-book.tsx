@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { CHAPTERS, HOUSES, SPELLS, WANDS } from "./data";
 import { AmbientBackground } from "./components/ambient-background";
 import { HouseCrest } from "./components/house-crest";
 import { SortingHat } from "./components/sorting-hat";
@@ -38,14 +37,16 @@ function SectionHead({
     lead: string;
     icon: ComponentType<LucideProps>;
 }) {
+    const { t } = useStorybook();
+
     return (
         <div className={styles.sectionHead}>
             <div>
                 <span className={styles.eyebrow}>
-                    <Icon size={14} /> {kicker}
+                    <Icon size={14} /> {t(kicker)}
                 </span>
-                <h2 className={styles.sectionTitle}>{title}</h2>
-                <p className={styles.sectionLead}>{lead}</p>
+                <h2 className={styles.sectionTitle}>{t(title)}</h2>
+                <p className={styles.sectionLead}>{t(lead)}</p>
             </div>
         </div>
     );
@@ -69,9 +70,9 @@ function NavLink({
 }
 
 function Shell() {
-    const { state, currentWand } = useStorybook();
+    const { state, currentWand, content, t } = useStorybook();
     const theme = state.house ?? "hogwarts";
-    const house = HOUSES.find((item) => item.id === state.house) ?? null;
+    const house = content.houses.find((item) => item.id === state.house) ?? null;
 
     return (
         <div
@@ -87,22 +88,22 @@ function Shell() {
                         <HouseCrest theme={theme} size={148} decorative />
                     </div>
                     <span className={styles.heroEyebrow}>
-                        <Sparkles size={14} /> Интерактивная сказка
+                        <Sparkles size={14} /> {t("Интерактивная сказка")}
                     </span>
-                    <h1 className={styles.heroTitle}>Хогвартс</h1>
+                    <h1 className={styles.heroTitle}>{t("Хогвартс")}</h1>
                     <p className={styles.heroSubtitle}>
-                        Книга приключений, распределяющая шляпа и замок, который меняет
-                        цвета под твой факультет. Семь глав, двенадцать заклинаний и
-                        палочка вместо курсора.
+                        {t(
+                            "Книга приключений, распределяющая шляпа и замок, который меняет цвета под твой факультет. Семь глав, двенадцать заклинаний и палочка вместо курсора."
+                        )}
                     </p>
 
                     {house ? (
                         <p className={styles.heroHouse}>
-                            Твой факультет: <strong>{house.name}</strong> · {house.trait}
+                            {t("Твой факультет:")} <strong>{house.name}</strong> · {house.trait}
                         </p>
                     ) : (
                         <p className={styles.heroHouse}>
-                            Шляпа ещё не решила. Но она уже присматривается.
+                            {t("Шляпа ещё не решила. Но она уже присматривается.")}
                         </p>
                     )}
 
@@ -113,7 +114,7 @@ function Shell() {
                                 className={styles.btnPrimary}
                                 onClick={() => scrollTo("story-book")}
                             >
-                                Продолжить историю <ArrowRight size={16} />
+                                {t("Продолжить историю")} <ArrowRight size={16} />
                             </button>
                         ) : (
                             <button
@@ -121,7 +122,7 @@ function Shell() {
                                 className={styles.btnPrimary}
                                 onClick={() => scrollTo("hat")}
                             >
-                                Пройти распределение <ArrowRight size={16} />
+                                {t("Пройти распределение")} <ArrowRight size={16} />
                             </button>
                         )}
                         <button
@@ -131,11 +132,11 @@ function Shell() {
                         >
                             {house ? (
                                 <>
-                                    <WandSparkles size={16} /> Сменить палочку
+                                    <WandSparkles size={16} /> {t("Сменить палочку")}
                                 </>
                             ) : (
                                 <>
-                                    <BookOpen size={16} /> Читать историю
+                                    <BookOpen size={16} /> {t("Читать историю")}
                                 </>
                             )}
                         </button>
@@ -143,47 +144,47 @@ function Shell() {
 
                     <div className={styles.heroStats}>
                         <div>
-                            <strong>{CHAPTERS.length}</strong>
-                            <span>глав</span>
+                            <strong>{content.chapters.length}</strong>
+                            <span>{t("глав")}</span>
                         </div>
                         <i />
                         <div>
-                            <strong>{SPELLS.length}</strong>
-                            <span>заклинаний</span>
+                            <strong>{content.spells.length}</strong>
+                            <span>{t("заклинаний")}</span>
                         </div>
                         <i />
                         <div>
-                            <strong>{WANDS.length}</strong>
-                            <span>палочек</span>
+                            <strong>{content.wands.length}</strong>
+                            <span>{t("палочек")}</span>
                         </div>
                         <i />
                         <div>
                             <strong>{state.points}</strong>
-                            <span>очков</span>
+                            <span>{t("очков")}</span>
                         </div>
                     </div>
                 </section>
 
                 <Hud />
 
-                <nav className={styles.sectionNav} aria-label="Разделы истории">
+                <nav className={styles.sectionNav} aria-label={t("Разделы истории")}>
                     <NavLink id="hat" icon={Sparkles}>
-                        Распределение
+                        {t("Распределение")}
                     </NavLink>
                     <NavLink id="story-book" icon={BookOpen}>
-                        История
+                        {t("История")}
                     </NavLink>
                     <NavLink id="spells" icon={Sparkles}>
-                        Заклинания
+                        {t("Заклинания")}
                     </NavLink>
                     <NavLink id="wands" icon={WandSparkles}>
-                        Палочки
+                        {t("Палочки")}
                     </NavLink>
                     <NavLink id="secrets" icon={Map}>
-                        Секреты
+                        {t("Секреты")}
                     </NavLink>
                     <NavLink id="achievements" icon={Trophy}>
-                        Достижения
+                        {t("Достижения")}
                     </NavLink>
                 </nav>
 
@@ -224,8 +225,9 @@ function Shell() {
                         <HouseCrest theme={theme} size={44} decorative />
                     </div>
                     <p>
-                        Интерактивный лабораторный проект. Текст и сценарий написаны
-                        специально для этого демо и вдохновлены вселенной Гарри Поттера.
+                        {t(
+                            "Интерактивный лабораторный проект. Текст и сценарий написаны специально для этого демо и вдохновлены вселенной Гарри Поттера."
+                        )}
                     </p>
                     <div className={styles.footerLinks}>
                         <button
@@ -233,11 +235,11 @@ function Shell() {
                             className={styles.footerLink}
                             onClick={() => scrollTo("hat")}
                         >
-                            В начало церемонии
+                            {t("В начало церемонии")}
                         </button>
                         <span>·</span>
                         <a className={styles.footerLink} href="/labs">
-                            Все лаборатории
+                            {t("Все лаборатории")}
                         </a>
                     </div>
                 </footer>

@@ -111,7 +111,7 @@ export const HOUSE_IDS: HouseId[] = HOUSES.map((house) => house.id);
 /*                                   Wands                                    */
 /* -------------------------------------------------------------------------- */
 
-function makeWandCursor(wood: string, tip: string, glow: string): string {
+export function makeWandCursor(wood: string, tip: string, glow: string): string {
     const svg = [
         "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'>",
         "<defs><radialGradient id='g' cx='50%' cy='50%' r='50%'>",

@@ -3,11 +3,7 @@
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { Footprints, Lock, Map, Sparkles, Trophy } from "lucide-react";
-import {
-    ACHIEVEMENTS,
-    useStorybook,
-} from "../storybook-context";
-import { MARAUDER_NAMES, MARAUDER_SPOTS, PATRONUS_ANIMALS } from "../data";
+import { useStorybook } from "../storybook-context";
 import styles from "../hp-storybook.module.css";
 
 function hashString(value: string) {
@@ -19,9 +15,9 @@ function hashString(value: string) {
 }
 
 export function Secrets() {
-    const { state, earned, revealMap, playSound } = useStorybook();
+    const { state, content, t, earned, revealMap, playSound } = useStorybook();
     const [memory, setMemory] = useState("");
-    const [patronus, setPatronus] = useState<(typeof PATRONUS_ANIMALS)[number] | null>(null);
+    const [patronus, setPatronus] = useState<{ emoji: string; name: string } | null>(null);
     const [patronusName, setPatronusName] = useState("");
 
     const earnedSet = useMemo(() => new Set(earned), [earned]);
@@ -31,7 +27,7 @@ export function Secrets() {
         const trimmed = memory.trim();
         if (!trimmed) return;
         const seed = hashString(`${trimmed.toLowerCase()}|${state.house ?? "hogwarts"}`);
-        const animal = PATRONUS_ANIMALS[seed % PATRONUS_ANIMALS.length];
+        const animal = content.patronusAnimals[seed % content.patronusAnimals.length];
         setPatronus(animal);
         setPatronusName(trimmed);
         playSound("success");
@@ -42,12 +38,13 @@ export function Secrets() {
             <div className={styles.sectionHead}>
                 <div>
                     <span className={styles.eyebrow}>
-                        <Sparkles size={14} /> Тайны замка
+                        <Sparkles size={14} /> {t("Тайны замка")}
                     </span>
-                    <h2 className={styles.sectionTitle}>Секреты Хогвартса</h2>
+                    <h2 className={styles.sectionTitle}>{t("Секреты Хогвартса")}</h2>
                     <p className={styles.sectionLead}>
-                        Карта Мародёров, патронус и коллекция достижений. Всё, что не
-                        поместилось в главы.
+                        {t(
+                            "Карта Мародёров, патронус и коллекция достижений. Всё, что не поместилось в главы."
+                        )}
                     </p>
                 </div>
             </div>
@@ -56,7 +53,7 @@ export function Secrets() {
                 <div className={styles.mapCard}>
                     <div className={styles.mapHeader}>
                         <span className={styles.eyebrow}>
-                            <Map size={14} /> Карта Мародёров
+                            <Map size={14} /> {t("Карта Мародёров")}
                         </span>
                         <span className={styles.mapDots} aria-hidden="true">
                             <i />
@@ -69,8 +66,9 @@ export function Secrets() {
                         <div className={styles.mapLines} aria-hidden="true" />
                         {state.mapRevealed ? (
                             <div className={styles.marauderLayer}>
-                                {MARAUDER_NAMES.map((name, index) => {
-                                    const spot = MARAUDER_SPOTS[index % MARAUDER_SPOTS.length];
+                                {content.marauderNames.map((name, index) => {
+                                    const spot =
+                                        content.marauderSpots[index % content.marauderSpots.length];
                                     return (
                                         <span
                                             key={name}
@@ -90,8 +88,9 @@ export function Secrets() {
                             <div className={styles.mapLocked}>
                                 <Map size={40} strokeWidth={1.2} />
                                 <p>
-                                    Карта пуста. Чтобы чернила проступили, нужно
-                                    произнести клятву.
+                                    {t(
+                                        "Карта пуста. Чтобы чернила проступили, нужно произнести клятву."
+                                    )}
                                 </p>
                             </div>
                         )}
@@ -99,35 +98,36 @@ export function Secrets() {
 
                     {state.mapRevealed ? (
                         <p className={styles.mapOath}>
-                            «Торжественно клянусь, что замышляю шалость и только шалость».
+                            {t("«Торжественно клянусь, что замышляю шалость и только шалость».")}
                         </p>
                     ) : (
                         <button type="button" className={styles.btnPrimary} onClick={revealMap}>
-                            <Map size={16} /> Произнести клятву
+                            <Map size={16} /> {t("Произнести клятву")}
                         </button>
                     )}
                 </div>
 
                 <div className={styles.patronusCard}>
                     <span className={styles.eyebrow}>
-                        <Sparkles size={14} /> Заклинание патронуса
+                        <Sparkles size={14} /> {t("Заклинание патронуса")}
                     </span>
-                    <h3 className={styles.patronusTitle}>Вызови своего защитника</h3>
+                    <h3 className={styles.patronusTitle}>{t("Вызови своего защитника")}</h3>
                     <p className={styles.patronusLead}>
-                        Вспомни что-то тёплое и опиши это одним словом или фразой. Патронус
-                        ответит сам.
+                        {t(
+                            "Вспомни что-то тёплое и опиши это одним словом или фразой. Патронус ответит сам."
+                        )}
                     </p>
 
                     <form className={styles.patronusForm} onSubmit={summonPatronus}>
                         <input
                             value={memory}
                             onChange={(event) => setMemory(event.target.value)}
-                            placeholder="Например: смех на кухне"
+                            placeholder={t("Например: смех на кухне")}
                             maxLength={60}
-                            aria-label="Счастливое воспоминание"
+                            aria-label={t("Счастливое воспоминание")}
                         />
                         <button type="submit" className={styles.btnPrimary} disabled={!memory.trim()}>
-                            Экспекто Патронум
+                            {t("Экспекто Патронум")}
                         </button>
                     </form>
 
@@ -141,8 +141,8 @@ export function Secrets() {
                         ) : (
                             <>
                                 <span className={styles.patronusEmpty}>✦</span>
-                                <strong>Патронус ждёт воспоминания</strong>
-                                <small>Серебристый свет появится здесь</small>
+                                <strong>{t("Патронус ждёт воспоминания")}</strong>
+                                <small>{t("Серебристый свет появится здесь")}</small>
                             </>
                         )}
                     </div>
@@ -152,14 +152,14 @@ export function Secrets() {
             <div className={styles.achievements} id="achievements">
                 <div className={styles.achievementsHead}>
                     <span className={styles.eyebrow}>
-                        <Trophy size={14} /> Достижения
+                        <Trophy size={14} /> {t("Достижения")}
                     </span>
                     <span className={styles.achievementsCount}>
-                        {earned.length} / {ACHIEVEMENTS.length}
+                        {earned.length} / {content.achievements.length}
                     </span>
                 </div>
                 <div className={styles.achievementGrid}>
-                    {ACHIEVEMENTS.map((achievement) => {
+                    {content.achievements.map((achievement) => {
                         const unlocked = earnedSet.has(achievement.id);
                         return (
                             <div

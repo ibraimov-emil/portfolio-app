@@ -28,7 +28,7 @@ import {
     Waves,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { ACTS, ARTIFACTS, CHARACTERS, EASTER_EGGS, MOONS, PEZO, SHIPS, type MoonPhase } from "./data";
+import type { MoonPhase } from "./data";
 import {
     PROGRESS_TOTAL,
     PotcProvider,
@@ -40,6 +40,7 @@ import {
 import { playSfx, setSoundEnabled, stopAllSound } from "./audio";
 import { ActScene } from "./acts";
 import { AztecSkullMedallion, CaribbeanChartMap, JollyRogerCrest } from "./skull-emblems";
+import { usePotcT } from "./i18n";
 import styles from "./pirates.module.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -103,13 +104,15 @@ function SectionHead({
     lead: string;
     icon: LucideIcon;
 }) {
+    const t = usePotcT();
+
     return (
         <div className={styles.sectionHead}>
             <span className={styles.eyebrow}>
-                <Icon size={14} /> {kicker}
+                <Icon size={14} /> {t(kicker)}
             </span>
-            <h2 className={styles.sectionTitle}>{title}</h2>
-            <p className={styles.sectionLead}>{lead}</p>
+            <h2 className={styles.sectionTitle}>{t(title)}</h2>
+            <p className={styles.sectionLead}>{t(lead)}</p>
         </div>
     );
 }
@@ -181,9 +184,11 @@ function MagneticCta({ onClick, label }: { onClick: () => void; label: string })
 type CursorMode = "compass" | "cutlass";
 
 function CursorSwitch({ value, onChange }: { value: CursorMode; onChange: (mode: CursorMode) => void }) {
+    const t = usePotcT();
+
     return (
-        <div className={styles.cursorSwitch} role="group" aria-label="Форма курсора">
-            <span className={styles.microLabel}>Курсор</span>
+        <div className={styles.cursorSwitch} role="group" aria-label={t("Форма курсора")}>
+            <span className={styles.microLabel}>{t("Курсор")}</span>
             <button
                 type="button"
                 className={styles.cursorOption}
@@ -191,7 +196,7 @@ function CursorSwitch({ value, onChange }: { value: CursorMode; onChange: (mode:
                 aria-pressed={value === "compass"}
                 onClick={() => onChange("compass")}
             >
-                <Compass size={13} /> Компас
+                <Compass size={13} /> {t("Компас")}
             </button>
             <button
                 type="button"
@@ -200,7 +205,7 @@ function CursorSwitch({ value, onChange }: { value: CursorMode; onChange: (mode:
                 aria-pressed={value === "cutlass"}
                 onClick={() => onChange("cutlass")}
             >
-                <Sword size={13} /> Сабли
+                <Sword size={13} /> {t("Сабли")}
             </button>
         </div>
     );
@@ -274,6 +279,7 @@ function WheelSvg() {
 
 function WheelSection() {
     const { state, dispatch } = useGame();
+    const t = usePotcT();
     const [rotation, setRotation] = useState(-45);
     const [dragging, setDragging] = useState(false);
     const dialRef = useRef<HTMLDivElement>(null);
@@ -357,41 +363,40 @@ function WheelSection() {
         <section className={styles.wheelSection} id="potc-wheel" aria-labelledby="potc-wheel-title">
             <div className={styles.wheelCopy}>
                 <span className={styles.eyebrow}>
-                    <Compass size={14} /> Штурманская
+                    <Compass size={14} /> {t("Штурманская")}
                 </span>
                 <h2 className={styles.sectionTitle} id="potc-wheel-title">
-                    Штурвал «Жемчужины»
+                    {t("Штурвал «Жемчужины»")}
                 </h2>
                 <p className={styles.sectionLead}>
-                    Старый дуб и морская соль. Разверни курс на закат и поймай точный южный пеленг —
-                    говорят, на 180° мир переворачивается килем вверх.
+                    {t("Старый дуб и морская соль. Разверни курс на закат и поймай точный южный пеленг — говорят, на 180° мир переворачивается килем вверх.")}
                 </p>
 
                 <div className={styles.wheelReadout} aria-live="polite">
-                    <span className={styles.microLabel}>Пеленг</span>
+                    <span className={styles.microLabel}>{t("Пеленг")}</span>
                     <strong>{String(bearing).padStart(3, "0")}°</strong>
-                    <span>{point}</span>
+                    <span>{t(point)}</span>
                 </div>
 
                 {greenFlashHit ? (
                     <p className={styles.easterNote}>
-                        <Sparkles size={14} /> 180° — Вниз значит вверх. Зелёная вспышка на краю света открыта.
+                        <Sparkles size={14} /> {t("180° — Вниз значит вверх. Зелёная вспышка на краю света открыта.")}
                     </p>
                 ) : null}
 
                 <div className={styles.wheelButtons}>
                     <button type="button" className={styles.button} onClick={() => nudge(-15)}>
-                        <ChevronLeft size={15} /> Лево руля
+                        <ChevronLeft size={15} /> {t("Лево руля")}
                     </button>
                     <button type="button" className={styles.button} data-variant="ghost" onClick={resetCourse}>
-                        Норд (0°)
+                        {t("Норд (0°)")}
                     </button>
                     <button type="button" className={styles.button} onClick={() => nudge(15)}>
-                        Право руля <ChevronRight size={15} />
+                        {t("Право руля")} <ChevronRight size={15} />
                     </button>
                 </div>
                 <p className={styles.hintLine}>
-                    Вращай штурвал мышью, пальцем или клавишами ←/→ (Home возвращает на норд).
+                    {t("Вращай штурвал мышью, пальцем или клавишами ←/→ (Home возвращает на норд).")}
                 </p>
             </div>
 
@@ -402,11 +407,11 @@ function WheelSection() {
                     data-dragging={dragging}
                     role="slider"
                     tabIndex={0}
-                    aria-label="Штурвал"
+                    aria-label={t("Штурвал")}
                     aria-valuemin={0}
                     aria-valuemax={359}
                     aria-valuenow={bearing}
-                    aria-valuetext={`${bearing} градусов, ${point}`}
+                    aria-valuetext={t("{bearing} градусов, {point}", { bearing, point: t(point) })}
                     onPointerDown={onPointerDown}
                     onPointerMove={onPointerMove}
                     onPointerUp={endDrag}
@@ -433,7 +438,7 @@ function WheelSection() {
                         <WheelSvg />
                     </div>
                 </div>
-                <span className={styles.wheelCaption}>«Чёрная жемчужина» · штурвал</span>
+                <span className={styles.wheelCaption}>{t("«Чёрная жемчужина» · штурвал")}</span>
             </div>
         </section>
     );
@@ -473,7 +478,9 @@ function HeroGalleonBackdrop() {
 }
 
 function HeroScene({ moon, cursed }: { moon: MoonPhase; cursed: boolean }) {
-    const phase = MOONS.find((item) => item.id === moon);
+    const { content } = useGame();
+    const t = usePotcT();
+    const phase = content.moons.find((item) => item.id === moon);
     const [glowPos, setGlowPos] = useState({ x: 68, y: 24 });
 
     const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -520,8 +527,8 @@ function HeroScene({ moon, cursed }: { moon: MoonPhase; cursed: boolean }) {
             />
 
             {cursed ? (
-                <div className={styles.blackSpot} title="Чёрная метка активна" aria-hidden>
-                    <span>Чёрная метка</span>
+                <div className={styles.blackSpot} title={t("Чёрная метка активна")} aria-hidden>
+                    <span>{t("Чёрная метка")}</span>
                 </div>
             ) : null}
 
@@ -541,7 +548,7 @@ function HeroScene({ moon, cursed }: { moon: MoonPhase; cursed: boolean }) {
                     <Moon size={13} /> {phase?.name}
                 </span>
                 <span data-tone={cursed ? "danger" : "good"}>
-                    <Skull size={13} /> {cursed ? "Проклятие активно" : "Проклятие снято"}
+                    <Skull size={13} /> {cursed ? t("Проклятие активно") : t("Проклятие снято")}
                 </span>
             </div>
         </div>
@@ -563,7 +570,8 @@ function Hud({
     onReset: () => void;
     onGo: (act: number) => void;
 }) {
-    const { state, dispatch, goldCurseActive } = useGame();
+    const { state, dispatch, goldCurseActive, content } = useGame();
+    const t = usePotcT();
     const next = nextStep(state);
 
     return (
@@ -574,22 +582,22 @@ function Hud({
                         <JollyRogerCrest size={24} />
                     </span>
                     <div className={styles.hudHint}>
-                        <span>Компас Джека</span>
-                        <strong>{next.hint}</strong>
+                        <span>{t("Компас Джека")}</span>
+                        <strong>{t(next.hint, { found: state.pezo.length })}</strong>
                     </div>
                     <button
                         type="button"
                         className={styles.hudGo}
                         onClick={() => onGo(next.act)}
-                        title="Перейти к следующему шагу"
+                        title={t("Перейти к следующему шагу")}
                     >
                         <ChevronRight size={16} />
                     </button>
                 </div>
 
                 <div className={styles.hudStats}>
-                    <div className={styles.moonSwitch} role="group" aria-label="Фаза луны">
-                        {MOONS.map((moon) => {
+                    <div className={styles.moonSwitch} role="group" aria-label={t("Фаза луны")}>
+                        {content.moons.map((moon) => {
                             const active = state.moon === moon.id;
                             return (
                                 <button
@@ -618,13 +626,13 @@ function Hud({
                         })}
                     </div>
 
-                    <span className={styles.hudStat} data-tone={state.pezo.length >= PEZO.length ? "good" : "calm"}>
+                    <span className={styles.hudStat} data-tone={state.pezo.length >= content.pezo.length ? "good" : "calm"}>
                         <Coins size={13} />
                         {state.pezo.length}/9
                     </span>
                     <span className={styles.hudStat} data-tone={goldCurseActive ? "danger" : "good"}>
                         <Skull size={13} />
-                        {goldCurseActive ? "Метка" : "Чист"}
+                        {goldCurseActive ? t("Метка") : t("Чист")}
                     </span>
                     <span
                         className={styles.hudStat}
@@ -632,7 +640,7 @@ function Hud({
                         data-tone={state.tridentBroken ? "good" : state.tridentOwned ? "danger" : "calm"}
                     >
                         <Waves size={13} />
-                        {state.tridentOwned ? (state.tridentBroken ? "Сломан" : "Цел") : "Нет"}
+                        {state.tridentOwned ? (state.tridentBroken ? t("Сломан") : t("Цел")) : t("Нет")}
                     </span>
 
                     <button
@@ -640,8 +648,8 @@ function Hud({
                         className={styles.iconButton}
                         onClick={onToggleSound}
                         aria-pressed={soundOn}
-                        aria-label={soundOn ? "Выключить звук" : "Включить звук"}
-                        title={soundOn ? "Выключить звук" : "Включить звук"}
+                        aria-label={soundOn ? t("Выключить звук") : t("Включить звук")}
+                        title={soundOn ? t("Выключить звук") : t("Включить звук")}
                     >
                         {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
                     </button>
@@ -649,8 +657,8 @@ function Hud({
                         type="button"
                         className={styles.iconButton}
                         onClick={onReset}
-                        aria-label="Сбросить прогресс"
-                        title="Сбросить прогресс"
+                        aria-label={t("Сбросить прогресс")}
+                        title={t("Сбросить прогресс")}
                     >
                         <RotateCcw size={15} />
                     </button>
@@ -685,7 +693,8 @@ function RouteMap({ onGo }: { onGo: (act: number) => void }) {
 /* -------------------------------------------------------------------------- */
 
 function CrewSection() {
-    const { state, dispatch, activeCharacter } = useGame();
+    const { state, dispatch, activeCharacter, content } = useGame();
+    const t = usePotcT();
 
     return (
         <section className={styles.section} id="potc-crew">
@@ -716,13 +725,13 @@ function CrewSection() {
                 </div>
                 {activeCharacter.female ? (
                     <span className={styles.femaleTag}>
-                        <MapIcon size={13} /> Читает карту
+                        <MapIcon size={13} /> {t("Читает карту")}
                     </span>
                 ) : null}
             </div>
 
-            <div className={styles.castRail} role="list" aria-label="Все персонажи">
-                {CHARACTERS.map((character) => {
+            <div className={styles.castRail} role="list" aria-label={t("Все персонажи")}>
+                {content.characters.map((character) => {
                     const active = state.characterId === character.id;
                     return (
                         <button
@@ -754,7 +763,7 @@ function CrewSection() {
                             <span className={styles.castName}>{character.short}</span>
                             <span className={styles.castRole}>{character.film}</span>
                             {character.female ? (
-                                <span className={styles.castFemale}>читает карту</span>
+                                <span className={styles.castFemale}>{t("читает карту")}</span>
                             ) : null}
                         </button>
                     );
@@ -803,7 +812,8 @@ const ARTIFACT_ICONS: Record<string, LucideIcon> = {
 };
 
 function TreasurySection() {
-    const { state, dispatch } = useGame();
+    const { state, dispatch, content } = useGame();
+    const t = usePotcT();
     const progress = progressCount(state);
     const percent = Math.round((progress / PROGRESS_TOTAL) * 100);
 
@@ -819,7 +829,7 @@ function TreasurySection() {
             <div className={styles.progressPanel}>
                 <div className={styles.progressTop}>
                     <span>
-                        <Compass size={14} /> Маршрут: {progress} из {PROGRESS_TOTAL}
+                        <Compass size={14} /> {t("Маршрут: {done} из {total}", { done: progress, total: PROGRESS_TOTAL })}
                     </span>
                     <strong>{percent}%</strong>
                 </div>
@@ -832,25 +842,25 @@ function TreasurySection() {
                 </span>
                 <div className={styles.journalRow}>
                     <span>
-                        <Trophy size={14} /> Мили: <strong>{state.miles}</strong>
+                        <Trophy size={14} /> {t("Мили:")} <strong>{state.miles}</strong>
                     </span>
                     <span>
-                        <Skull size={14} /> Долг Джонсу: <strong>{state.debtYears} лет</strong>
+                        <Skull size={14} /> {t("Долг Джонсу:")} <strong>{t("{years} лет", { years: state.debtYears })}</strong>
                     </span>
                     <span>
-                        <Sparkles size={14} /> Пасхалки: <strong>{state.easterEggs.length}/{EASTER_EGGS.length}</strong>
+                        <Sparkles size={14} /> {t("Пасхалки:")} <strong>{state.easterEggs.length}/{content.eggs.length}</strong>
                     </span>
                     <button
                         type="button"
                         className={styles.textButton}
                         onClick={() => {
-                            if (window.confirm("Сбросить весь маршрут, песо, тайны и проклятия?")) {
+                            if (window.confirm(t("Сбросить весь маршрут, песо, тайны и проклятия?"))) {
                                 dispatch({ type: "reset" });
                                 playSfx("curse");
                             }
                         }}
                     >
-                        Начать заново
+                        {t("Начать заново")}
                     </button>
                 </div>
             </div>
@@ -862,7 +872,7 @@ function TreasurySection() {
                 whileInView="show"
                 viewport={{ once: true, amount: 0.12 }}
             >
-                {ARTIFACTS.map((artifact) => {
+                {content.artifacts.map((artifact) => {
                     const owned = artifactOwned(artifact.id, state);
                     const Icon = ARTIFACT_ICONS[artifact.icon] ?? Star;
                     return (
@@ -876,18 +886,18 @@ function TreasurySection() {
                                 <Icon size={18} />
                             </span>
                             <div>
-                                <span className={styles.microLabel}>Акт {artifact.act}</span>
+                                <span className={styles.microLabel}>{t("Акт {act}", { act: artifact.act })}</span>
                                 <strong>{artifact.name}</strong>
                                 <p>{artifact.description}</p>
                             </div>
                             <span className={styles.artifactState}>
                                 {owned ? (
                                     <>
-                                        <Check size={12} /> Получено
+                                        <Check size={12} /> {t("Получено")}
                                     </>
                                 ) : (
                                     <>
-                                        <Lock size={12} /> Закрыто
+                                        <Lock size={12} /> {t("Закрыто")}
                                     </>
                                 )}
                             </span>
@@ -897,33 +907,33 @@ function TreasurySection() {
             </motion.div>
 
             <div className={styles.achievements}>
-                <h3 className={styles.blockTitle}>Судовой журнал</h3>
+                <h3 className={styles.blockTitle}>{t("Судовой журнал")}</h3>
                 <div className={styles.achievementList}>
                     {state.achievements.length ? (
                         state.achievements.map((achievement) => (
                             <span key={achievement} className={styles.achievement}>
-                                <Check size={13} /> {achievement}
+                                <Check size={13} /> {t(achievement)}
                             </span>
                         ))
                     ) : (
                         <span className={styles.hintLine}>
-                            Записей пока нет. Сложи три кольца медальона и верни дублон в сундук.
+                            {t("Записей пока нет. Сложи три кольца медальона и верни дублон в сундук.")}
                         </span>
                     )}
                 </div>
             </div>
 
             <div className={styles.achievements}>
-                <h3 className={styles.blockTitle}>Скрытые пасхалки ({state.easterEggs.length}/{EASTER_EGGS.length})</h3>
+                <h3 className={styles.blockTitle}>{t("Скрытые пасхалки ({found}/{total})", { found: state.easterEggs.length, total: content.eggs.length })}</h3>
                 <div className={styles.eggGrid}>
-                    {EASTER_EGGS.map((egg) => {
+                    {content.eggs.map((egg) => {
                         const found = state.easterEggs.includes(egg.id);
                         return (
                             <article key={egg.id} className={styles.eggCard} data-found={found}>
                                 <span className={styles.microLabel}>
-                                    {found ? "Тайна раскрыта" : "Зашифровано"}
+                                    {found ? t("Тайна раскрыта") : t("Зашифровано")}
                                 </span>
-                                <strong>{found ? egg.title : "Неразгаданная метка"}</strong>
+                                <strong>{found ? egg.title : t("Неразгаданная метка")}</strong>
                                 <p>{found ? egg.lore : egg.hint}</p>
                             </article>
                         );
@@ -935,7 +945,8 @@ function TreasurySection() {
 }
 
 function ShipsSection() {
-    const { state, dispatch } = useGame();
+    const { state, dispatch, content } = useGame();
+    const t = usePotcT();
     const [bottleNote, setBottleNote] = useState("");
 
     return (
@@ -958,7 +969,7 @@ function ShipsSection() {
                 whileInView="show"
                 viewport={{ once: true, amount: 0.15 }}
             >
-                {SHIPS.map((ship) => {
+                {content.ships.map((ship) => {
                     const isQueenAnne = ship.id === "queen-anne";
                     return (
                         <motion.article
@@ -969,12 +980,12 @@ function ShipsSection() {
                                 if (isQueenAnne && state.characterId === "blackbeard") {
                                     dispatch({ type: "discover-egg", id: "bottles" });
                                     setBottleNote(
-                                        "Чёрная Борода отпирает шкаф в каюте «Мести королевы Анны»: десятки захваченных фрегатов запечатаны в стеклянных бутылках."
+                                        t("Чёрная Борода отпирает шкаф в каюте «Мести королевы Анны»: десятки захваченных фрегатов запечатаны в стеклянных бутылках.")
                                     );
                                     playSfx("curse");
                                 } else if (isQueenAnne) {
                                     setBottleNote(
-                                        "Каюта «Мести королевы Анны» заперта. Позови на палубу Чёрную Бороду."
+                                        t("Каюта «Мести королевы Анны» заперта. Позови на палубу Чёрную Бороду.")
                                     );
                                     playSfx("click");
                                 }
@@ -986,7 +997,7 @@ function ShipsSection() {
                             </span>
                             <div>
                                 <strong>{ship.name}</strong>
-                                <span className={styles.microLabel}>Часть {ship.film}</span>
+                                <span className={styles.microLabel}>{t("Часть {film}", { film: ship.film })}</span>
                                 <p>{ship.note}</p>
                             </div>
                         </motion.article>
@@ -1002,7 +1013,8 @@ function ShipsSection() {
 /* -------------------------------------------------------------------------- */
 
 function Experience({ className }: { className?: string }) {
-    const { state, dispatch, goldCurseActive, skeletonsVisible } = useGame();
+    const { state, dispatch, goldCurseActive, skeletonsVisible, content } = useGame();
+    const t = usePotcT();
     const [soundOn, setSoundOn] = useState(false);
     const [cursor, setCursor] = useState<CursorMode>("compass");
     const next = nextStep(state);
@@ -1045,7 +1057,7 @@ function Experience({ className }: { className?: string }) {
     };
 
     const reset = () => {
-        if (!window.confirm("Сбросить весь маршрут: дублон, песо, долг и проклятия?")) return;
+        if (!window.confirm(t("Сбросить весь маршрут: дублон, песо, долг и проклятия?"))) return;
         dispatch({ type: "reset" });
         playSfx("curse");
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1091,36 +1103,34 @@ function Experience({ className }: { className?: string }) {
                     >
                         <motion.div className={styles.heroCopy} variants={fadeUp}>
                             <span className={styles.heroKicker}>
-                                <Skull size={14} strokeWidth={1.6} /> Хроника пяти фильмов · Карибское море
+                                <Skull size={14} strokeWidth={1.6} /> {t("Хроника пяти фильмов · Карибское море")}
                             </span>
                             <h1 className={styles.heroTitle}>
-                                Проклятие
-                                <span>пяти морей</span>
+                                {t("Проклятие")}
+                                <span>{t("пяти морей")}</span>
                             </h1>
                             <p className={styles.heroLead}>
-                                Сложи ацтекскую печать и омой золото кровью, обыграй Дэйви Джонса в кости лжеца,
-                                выбей Меч Тритона у Чёрной Бороды, сведи вращающиеся кольца запретной карты и проведи
-                                корабль сквозь отражение «Безмолвной Марии».
+                                {t("Сложи ацтекскую печать и омой золото кровью, обыграй Дэйви Джонса в кости лжеца, выбей Меч Тритона у Чёрной Бороды, сведи вращающиеся кольца запретной карты и проведи корабль сквозь отражение «Безмолвной Марии».")}
                             </p>
                             <div className={styles.heroFacts}>
-                                <span><MapIcon size={14} /> Карта Карибского моря</span>
-                                <span><Coins size={14} /> 9 песо Братства</span>
-                                <span><Skull size={14} /> Луна и скелеты</span>
-                                <span><Sword size={14} /> Меч Тритона</span>
+                                <span><MapIcon size={14} /> {t("Карта Карибского моря")}</span>
+                                <span><Coins size={14} /> {t("9 песо Братства")}</span>
+                                <span><Skull size={14} /> {t("Луна и скелеты")}</span>
+                                <span><Sword size={14} /> {t("Меч Тритона")}</span>
                             </div>
                             <div className={styles.heroActions}>
-                                <MagneticCta label="Поднять паруса" onClick={() => goAct(1)} />
+                                <MagneticCta label={t("Поднять паруса")} onClick={() => goAct(1)} />
                                 <button
                                     type="button"
                                     className={styles.button}
                                     data-variant="ghost"
                                     onClick={() => goAct(next.act)}
                                 >
-                                    К акту {next.act}
+                                    {t("К акту {act}", { act: next.act })}
                                 </button>
                             </div>
                             <div className={styles.heroProgress}>
-                                <span>Пройдено {progress} из {PROGRESS_TOTAL}</span>
+                                <span>{t("Пройдено {done} из {total}", { done: progress, total: PROGRESS_TOTAL })}</span>
                                 <span className={styles.progressTrack} aria-hidden>
                                     <motion.i
                                         initial={false}
@@ -1157,9 +1167,9 @@ function Experience({ className }: { className?: string }) {
                     <motion.section className={styles.stage} id="potc-stage" {...motionProps} variants={fadeUp}>
                         <div className={styles.stageTop}>
                             <span className={styles.eyebrow}>
-                                <Anchor size={14} /> Испытание · акт {ACTS[state.activeAct - 1]?.roman}
+                                <Anchor size={14} /> {t("Испытание · акт {roman}", { roman: content.acts[state.activeAct - 1]?.roman })}
                             </span>
-                            <span className={styles.stageHint}>{next.hint}</span>
+                            <span className={styles.stageHint}>{t(next.hint, { found: state.pezo.length })}</span>
                         </div>
                         <AnimatePresence mode="wait" initial={false}>
                             <motion.div
@@ -1191,21 +1201,20 @@ function Experience({ className }: { className?: string }) {
                 <footer className={styles.footer}>
                     <div className={styles.footerInner}>
                         <div>
-                            <strong>Проклятие пяти морей</strong>
+                            <strong>{t("Проклятие пяти морей")}</strong>
                             <p>
-                                Интерактивная пиратская хроника по мотивам «Пиратов Карибского моря».
-                                Оригинальные векторные гравюры, карта Карибского моря и алгоритмическое течение бездны.
+                                {t("Интерактивная пиратская хроника по мотивам «Пиратов Карибского моря». Оригинальные векторные гравюры, карта Карибского моря и алгоритмическое течение бездны.")}
                             </p>
                         </div>
                         <div className={styles.footerLinks}>
                             <Link href="/practice/hp-story-book">
-                                Хогвартс: книга приключений
+                                {t("Хогвартс: книга приключений")}
                             </Link>
                             <Link href="/practice/marketplace">
-                                Маркетплейс
+                                {t("Маркетплейс")}
                             </Link>
                             <Link href="/labs">
-                                Все лаборатории
+                                {t("Все лаборатории")}
                             </Link>
                         </div>
                     </div>

@@ -2,20 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, RotateCcw, Sparkles } from "lucide-react";
-import { HOUSES, QUIZ } from "../data";
 import { useStorybook } from "../storybook-context";
 import type { HouseId } from "../types";
 import { HouseCrest } from "./house-crest";
 import styles from "../hp-storybook.module.css";
 
 function SortingHatArt({ thinking }: { thinking: boolean }) {
+    const { t } = useStorybook();
+
     return (
         <svg
             viewBox="0 0 220 240"
             className={styles.hatArt}
             data-thinking={thinking ? "true" : "false"}
             role="img"
-            aria-label="Распределяющая шляпа"
+            aria-label={t("Распределяющая шляпа")}
         >
             <defs>
                 <linearGradient id="hat-body" x1="0" y1="0" x2="1" y2="1">
@@ -91,8 +92,10 @@ function SortingHatArt({ thinking }: { thinking: boolean }) {
 }
 
 export function SortingHat() {
-    const { state, setHouse, playSound } = useStorybook();
-    const [answers, setAnswers] = useState<(HouseId | null)[]>(() => QUIZ.map(() => null));
+    const { state, content, t, setHouse, playSound } = useStorybook();
+    const [answers, setAnswers] = useState<(HouseId | null)[]>(() =>
+        content.quiz.map(() => null)
+    );
     const [step, setStep] = useState(0);
     const [thinking, setThinking] = useState(false);
     const [reSort, setReSort] = useState(false);
@@ -106,8 +109,8 @@ export function SortingHat() {
 
     const activeHouse = state.house;
     const showResult = Boolean(activeHouse) && !reSort;
-    const houseMeta = HOUSES.find((item) => item.id === activeHouse) ?? null;
-    const question = QUIZ[step];
+    const houseMeta = content.houses.find((item) => item.id === activeHouse) ?? null;
+    const question = content.quiz[step];
 
     function finish(allAnswers: (HouseId | null)[]) {
         setThinking(true);
@@ -140,7 +143,7 @@ export function SortingHat() {
         next[step] = house;
         setAnswers(next);
         playSound("click");
-        if (step < QUIZ.length - 1) {
+        if (step < content.quiz.length - 1) {
             setStep(step + 1);
         } else {
             finish(next);
@@ -149,7 +152,7 @@ export function SortingHat() {
 
     function restart() {
         if (timer.current) window.clearTimeout(timer.current);
-        setAnswers(QUIZ.map(() => null));
+        setAnswers(content.quiz.map(() => null));
         setStep(0);
         setThinking(false);
         setReSort(true);
@@ -168,7 +171,7 @@ export function SortingHat() {
                 <div className={styles.hatCaption}>
                     {thinking ? (
                         <span className={styles.thinkingText} aria-live="polite">
-                            Шляпа размышляет
+                            {t("Шляпа размышляет")}
                             <span className={styles.dots}>
                                 <i />
                                 <i />
@@ -177,7 +180,7 @@ export function SortingHat() {
                         </span>
                     ) : (
                         <span>
-                            <Sparkles size={14} /> Надень шляпу, и она заговорит
+                            <Sparkles size={14} /> {t("Надень шляпу, и она заговорит")}
                         </span>
                     )}
                 </div>
@@ -186,7 +189,7 @@ export function SortingHat() {
             <div className={styles.hatCard}>
                 {showResult && houseMeta ? (
                     <div className={styles.result} aria-live="polite">
-                        <span className={styles.eyebrow}>Шляпа решила</span>
+                        <span className={styles.eyebrow}>{t("Шляпа решила")}</span>
                         <div className={styles.resultCrest}>
                             <HouseCrest theme={houseMeta.id} size={104} decorative />
                         </div>
@@ -195,37 +198,39 @@ export function SortingHat() {
                         <p className={styles.resultText}>{houseMeta.description}</p>
                         <dl className={styles.resultFacts}>
                             <div>
-                                <dt>Основатель</dt>
+                                <dt>{t("Основатель")}</dt>
                                 <dd>{houseMeta.founder}</dd>
                             </div>
                             <div>
-                                <dt>Символ</dt>
+                                <dt>{t("Символ")}</dt>
                                 <dd>{houseMeta.animal}</dd>
                             </div>
                             <div>
-                                <dt>Стихия</dt>
+                                <dt>{t("Стихия")}</dt>
                                 <dd>{houseMeta.element}</dd>
                             </div>
                             <div>
-                                <dt>Девиз</dt>
+                                <dt>{t("Девиз")}</dt>
                                 <dd>{houseMeta.motto}</dd>
                             </div>
                         </dl>
                         <div className={styles.resultActions}>
                             <button type="button" className={styles.btnPrimary} onClick={scrollToBook}>
-                                К истории <ChevronRight size={16} />
+                                {t("К истории")} <ChevronRight size={16} />
                             </button>
                             <button type="button" className={styles.btnGhost} onClick={restart}>
-                                <RotateCcw size={15} /> Ещё раз
+                                <RotateCcw size={15} /> {t("Ещё раз")}
                             </button>
                         </div>
                     </div>
                 ) : thinking ? (
                     <div className={styles.thinkingPane} aria-live="polite">
-                        <span className={styles.eyebrow}>Церемония распределения</span>
-                        <h3 className={styles.hatQuestion}>Хм-м-м... интересно...</h3>
+                        <span className={styles.eyebrow}>{t("Церемония распределения")}</span>
+                        <h3 className={styles.hatQuestion}>{t("Хм-м-м... интересно...")}</h3>
                         <p className={styles.hatHint}>
-                            Шляпа взвешивает твои ответы. Не подсказывай ей, она этого не любит.
+                            {t(
+                                "Шляпа взвешивает твои ответы. Не подсказывай ей, она этого не любит."
+                            )}
                         </p>
                         <div className={styles.thinkingBar}>
                             <span />
@@ -234,13 +239,13 @@ export function SortingHat() {
                 ) : (
                     <div>
                         <div className={styles.quizTop}>
-                            <span className={styles.eyebrow}>Церемония распределения</span>
+                            <span className={styles.eyebrow}>{t("Церемония распределения")}</span>
                             <span className={styles.quizCounter}>
-                                {step + 1} / {QUIZ.length}
+                                {step + 1} / {content.quiz.length}
                             </span>
                         </div>
                         <div className={styles.quizDots} aria-hidden="true">
-                            {QUIZ.map((item, index) => (
+                            {content.quiz.map((item, index) => (
                                 <span
                                     key={item.id}
                                     className={index <= step ? styles.quizDotActive : styles.quizDot}
@@ -263,8 +268,10 @@ export function SortingHat() {
                         </div>
                         <p className={styles.hatHint}>
                             {reSort
-                                ? "Шляпа готова передумать. Но помни: она редко ошибается дважды."
-                                : "Отвечай честно. Шляпа всё равно узнает, если соврёшь."}
+                                ? t(
+                                      "Шляпа готова передумать. Но помни: она редко ошибается дважды."
+                                  )
+                                : t("Отвечай честно. Шляпа всё равно узнает, если соврёшь.")}
                         </p>
                     </div>
                 )}

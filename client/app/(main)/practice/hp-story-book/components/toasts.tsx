@@ -4,7 +4,7 @@ import { useStorybook } from "../storybook-context";
 import styles from "../hp-storybook.module.css";
 
 export function Toasts() {
-    const { toasts, dismissToast } = useStorybook();
+    const { toasts, dismissToast, t } = useStorybook();
 
     return (
         <div className={styles.toastViewport} aria-live="polite" aria-atomic="false">
@@ -15,7 +15,7 @@ export function Toasts() {
                     className={styles.toast}
                     data-tone={toast.tone}
                     onClick={() => dismissToast(toast.id)}
-                    title="Закрыть"
+                    title={t("Закрыть")}
                 >
                     <span className={styles.toastDot} aria-hidden="true" />
                     <span>{toast.text}</span>

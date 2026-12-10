@@ -2,7 +2,6 @@
 
 import type { CSSProperties } from "react";
 import { Sparkles, WandSparkles } from "lucide-react";
-import { WANDS } from "../data";
 import { useStorybook } from "../storybook-context";
 import styles from "../hp-storybook.module.css";
 
@@ -21,25 +20,26 @@ function WandGraphic({ color }: { color: string }) {
 }
 
 export function WandPicker() {
-    const { state, setWand, currentWand } = useStorybook();
+    const { state, content, t, setWand, currentWand } = useStorybook();
 
     return (
         <div className={styles.wandsShell}>
             <div className={styles.sectionHead}>
                 <div>
                     <span className={styles.eyebrow}>
-                        <WandSparkles size={14} /> Оружейная Олливандера
+                        <WandSparkles size={14} /> {t("Оружейная Олливандера")}
                     </span>
-                    <h2 className={styles.sectionTitle}>Волшебные палочки</h2>
+                    <h2 className={styles.sectionTitle}>{t("Волшебные палочки")}</h2>
                     <p className={styles.sectionLead}>
-                        Палочка выбирает волшебника, но курсор выбираешь ты. Наведи на
-                        карточку, чтобы примерить палочку, и нажми, чтобы оставить её себе.
+                        {t(
+                            "Палочка выбирает волшебника, но курсор выбираешь ты. Наведи на карточку, чтобы примерить палочку, и нажми, чтобы оставить её себе."
+                        )}
                     </p>
                 </div>
                 <div className={styles.wandNow}>
                     <WandGraphic color={currentWand.color} />
                     <div>
-                        <span className={styles.eyebrow}>Сейчас в руке</span>
+                        <span className={styles.eyebrow}>{t("Сейчас в руке")}</span>
                         <strong>{currentWand.wood}</strong>
                         <small>{currentWand.core}</small>
                     </div>
@@ -47,7 +47,7 @@ export function WandPicker() {
             </div>
 
             <div className={styles.wandGrid}>
-                {WANDS.map((wand) => {
+                {content.wands.map((wand) => {
                     const selected = state.wand === wand.id;
                     return (
                         <button
@@ -62,7 +62,7 @@ export function WandPicker() {
                                 <WandGraphic color={wand.color} />
                                 {selected ? (
                                     <span className={styles.wandChosen}>
-                                        <Sparkles size={12} /> Выбрана
+                                        <Sparkles size={12} /> {t("Выбрана")}
                                     </span>
                                 ) : null}
                             </span>
@@ -79,7 +79,7 @@ export function WandPicker() {
             </div>
 
             <p className={styles.wandFoot}>
-                Курсор страницы — это кончик выбранной палочки. Мелочь, а приятно.
+                {t("Курсор страницы — это кончик выбранной палочки. Мелочь, а приятно.")}
             </p>
         </div>
     );

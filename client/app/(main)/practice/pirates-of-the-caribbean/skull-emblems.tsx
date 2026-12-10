@@ -2,8 +2,8 @@
 
 import { motion } from "framer-motion";
 import { Check, Compass, Lock, Skull } from "lucide-react";
-import { ACTS } from "./data";
-import { actLockReason, isActDone, isActUnlocked, type PotcState } from "./state";
+import { useGame, actLockReason, isActDone, isActUnlocked, type PotcState } from "./state";
+import { usePotcT } from "./i18n";
 import styles from "./pirates.module.css";
 
 /**
@@ -162,6 +162,8 @@ export function CaribbeanChartMap({
     onGo: (act: number) => void;
 }) {
     const activeNode = MAP_NODES.find((n) => n.act === state.activeAct) ?? MAP_NODES[0];
+    const { content } = useGame();
+    const t = usePotcT();
 
     return (
         <div className={styles.nauticalMapWrap}>
@@ -235,12 +237,12 @@ export function CaribbeanChartMap({
                 {/* Map Header Watermark */}
                 <div className={styles.nauticalMapTitle}>
                     <span>MARE CARIBBEUM · ANNO 1728</span>
-                    <strong>Карта проклятых вод</strong>
+                    <strong>{t("Карта проклятых вод")}</strong>
                 </div>
 
                 {/* Interactive Island Markers */}
                 {MAP_NODES.map((node) => {
-                    const actMeta = ACTS.find((a) => a.id === node.act);
+                    const actMeta = content.acts.find((a) => a.id === node.act);
                     if (!actMeta) return null;
                     const unlocked = isActUnlocked(state, node.act);
                     const done = isActDone(state, node.act);
@@ -255,7 +257,7 @@ export function CaribbeanChartMap({
                             data-state={!unlocked ? "locked" : done ? "done" : current ? "current" : "open"}
                             disabled={!unlocked}
                             onClick={() => onGo(node.act)}
-                            title={!unlocked ? actLockReason(state, node.act) : `${actMeta.roman}. ${actMeta.title}`}
+                            title={!unlocked ? t(actLockReason(state, node.act)) : `${actMeta.roman}. ${actMeta.title}`}
                         >
                             {current ? (
                                 <motion.span
@@ -277,7 +279,7 @@ export function CaribbeanChartMap({
                                 )}
                             </span>
                             <span className={styles.mapPinTag}>
-                                <em>{actMeta.roman}. {node.place}</em>
+                                <em>{actMeta.roman}. {t(node.place)}</em>
                                 <small>{actMeta.title}</small>
                             </span>
                         </button>
@@ -288,7 +290,7 @@ export function CaribbeanChartMap({
             {/* Crisp Expedition Log Strip below the map (also serves mobile cleanly) */}
             <div className={styles.mapLegend}>
                 {MAP_NODES.map((node) => {
-                    const actMeta = ACTS.find((a) => a.id === node.act);
+                    const actMeta = content.acts.find((a) => a.id === node.act);
                     if (!actMeta) return null;
                     const unlocked = isActUnlocked(state, node.act);
                     const done = isActDone(state, node.act);
@@ -305,7 +307,7 @@ export function CaribbeanChartMap({
                             <span className={styles.mapLegendRoman}>{actMeta.roman}</span>
                             <div>
                                 <strong>{actMeta.title}</strong>
-                                <span>{!unlocked ? actLockReason(state, node.act) : `${node.place} · ${node.coords}`}</span>
+                                <span>{!unlocked ? t(actLockReason(state, node.act)) : `${t(node.place)} · ${node.coords}`}</span>
                             </div>
                         </button>
                     );
@@ -313,7 +315,7 @@ export function CaribbeanChartMap({
             </div>
 
             <div className={styles.mapActiveBar}>
-                <span>Курс: <strong>{activeNode.place}</strong> ({activeNode.coords})</span>
+                <span>{t("Курс: {place} ({coords})", { place: t(activeNode.place), coords: activeNode.coords })}</span>
             </div>
         </div>
     );

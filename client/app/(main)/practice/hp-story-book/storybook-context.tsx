@@ -9,7 +9,9 @@ import React, {
     useRef,
     useState,
 } from "react";
-import { CHAPTERS, HOUSES, SPELLS, WANDS_BY_ID } from "./data";
+import { getLocale } from "@/lib/locale";
+import { getHpContent, type HpContent } from "./content";
+import { translateHp } from "./i18n";
 import type { HouseId, ToastMessage, ToastTone, WandId } from "./types";
 
 const STORAGE_KEY = "hp-storybook:v1";
@@ -42,17 +44,6 @@ export interface Achievement {
     description: string;
 }
 
-export const ACHIEVEMENTS: Achievement[] = [
-    { id: "sorted", title: "Распределён", description: "Шляпа назвала твой факультет" },
-    { id: "first-chapter", title: "Первая страница", description: "Прочитана первая глава" },
-    { id: "bookworm", title: "Хранитель истории", description: "Прочитаны все главы" },
-    { id: "first-spell", title: "Первое заклинание", description: "Ты произнёс заклинание" },
-    { id: "all-spells", title: "Мастер чар", description: "Испробованы все заклинания" },
-    { id: "points-100", title: "Сто очков", description: "Набрано 100 очков факультета" },
-    { id: "points-150", title: "Легенда Хогвартса", description: "Набрано 150 очков" },
-    { id: "map", title: "Шалость удалась", description: "Карта Мародёров раскрыта" },
-];
-
 type SoundKind = "click" | "spell" | "success" | "sorted" | "think" | "unlock";
 
 const SOUND_NOTES: Record<SoundKind, number[]> = {
@@ -69,7 +60,10 @@ interface StorybookContextValue {
     hydrated: boolean;
     earned: string[];
     toasts: ToastMessage[];
-    currentWand: (typeof WANDS_BY_ID)[WandId];
+    content: HpContent;
+    locale: string;
+    t: (text: string, vars?: Record<string, string | number>) => string;
+    currentWand: HpContent["wandsById"][WandId];
     setHouse: (house: HouseId) => void;
     setWand: (wand: WandId) => void;
     addPoints: (amount: number) => void;
@@ -86,18 +80,18 @@ interface StorybookContextValue {
 
 const StorybookContext = createContext<StorybookContextValue | null>(null);
 
-function sanitize(raw: Partial<PersistedState> | null): PersistedState {
+function sanitize(raw: Partial<PersistedState> | null, content: HpContent): PersistedState {
     if (!raw) return DEFAULT_STATE;
 
     const house =
-        raw.house && HOUSES.some((item) => item.id === raw.house) ? raw.house : null;
+        raw.house && content.houses.some((item) => item.id === raw.house) ? raw.house : null;
     const wand =
-        raw.wand && raw.wand in WANDS_BY_ID ? raw.wand : DEFAULT_STATE.wand;
+        raw.wand && raw.wand in content.wandsById ? raw.wand : DEFAULT_STATE.wand;
     const readChapters = Array.isArray(raw.readChapters)
-        ? raw.readChapters.filter((id) => CHAPTERS.some((chapter) => chapter.id === id))
+        ? raw.readChapters.filter((id) => content.chapters.some((chapter) => chapter.id === id))
         : [];
     const castSpells = Array.isArray(raw.castSpells)
-        ? raw.castSpells.filter((id) => SPELLS.some((spell) => spell.id === id))
+        ? raw.castSpells.filter((id) => content.spells.some((spell) => spell.id === id))
         : [];
 
     return {
@@ -123,6 +117,14 @@ export function StorybookProvider({
     /** Allows isolated persistence in Storybook or tests. */
     storageKey?: string;
 }) {
+    const locale = getLocale();
+    const content = useMemo(() => getHpContent(locale), [locale]);
+    const t = useCallback(
+        (text: string, vars?: Record<string, string | number>) =>
+            translateHp(locale, text, vars),
+        [locale]
+    );
+
     const [state, setState] = useState<PersistedState>(DEFAULT_STATE);
     const [hydrated, setHydrated] = useState(false);
     const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -141,13 +143,13 @@ export function StorybookProvider({
         try {
             const raw = window.localStorage.getItem(storageKey);
             if (raw) {
-                setState(sanitize(JSON.parse(raw) as Partial<PersistedState>));
+                setState(sanitize(JSON.parse(raw) as Partial<PersistedState>, content));
             }
         } catch {
             // Ignore broken or unavailable storage.
         }
         setHydrated(true);
-    }, [storageKey]);
+    }, [storageKey, content]);
 
     useEffect(() => {
         if (!hydrated) return;
@@ -234,7 +236,7 @@ export function StorybookProvider({
 
     const setHouse = useCallback(
         (house: HouseId) => {
-            const meta = HOUSES.find((item) => item.id === house);
+            const meta = content.houses.find((item) => item.id === house);
             setState((current) => {
                 const firstTime = current.house === null;
                 return {
@@ -245,18 +247,23 @@ export function StorybookProvider({
                 };
             });
             playSound("sorted");
-            pushToast(`Распределяющая шляпа: ${meta?.name ?? "Хогвартс"}!`, "magic");
+            pushToast(
+                t("Распределяющая шляпа: {house}!", {
+                    house: meta?.name ?? content.houseTheme.hogwarts.name,
+                }),
+                "magic"
+            );
         },
-        [playSound, pushToast]
+        [content, t, playSound, pushToast]
     );
 
     const setWand = useCallback(
         (wand: WandId) => {
             setState((current) => ({ ...current, wand }));
             playSound("click");
-            pushToast(`Палочка: ${WANDS_BY_ID[wand].wood}`, "default");
+            pushToast(t("Палочка: {wood}", { wood: content.wandsById[wand].wood }), "default");
         },
-        [playSound, pushToast]
+        [content, t, playSound, pushToast]
     );
 
     const addPoints = useCallback((amount: number) => {
@@ -314,8 +321,8 @@ export function StorybookProvider({
                 : { ...current, mapRevealed: true, points: current.points + 5 }
         );
         playSound("unlock");
-        pushToast("Торжественно клянусь, что замышляю шалость и только шалость.", "magic");
-    }, [playSound, pushToast]);
+        pushToast(t("Торжественно клянусь, что замышляю шалость и только шалость."), "magic");
+    }, [t, playSound, pushToast]);
 
     const toggleSound = useCallback(() => {
         const next = !stateRef.current.soundOn;
@@ -330,8 +337,8 @@ export function StorybookProvider({
         } catch {
             // Ignore.
         }
-        pushToast("История начата заново. Шляпа уже ждёт.", "warn");
-    }, [pushToast]);
+        pushToast(t("История начата заново. Шляпа уже ждёт."), "warn");
+    }, [t, pushToast]);
 
     /* ------------------------------- achievements ------------------------------ */
 
@@ -339,14 +346,14 @@ export function StorybookProvider({
         const list: string[] = [];
         if (state.house) list.push("sorted");
         if (state.readChapters.length >= 1) list.push("first-chapter");
-        if (state.readChapters.length >= CHAPTERS.length) list.push("bookworm");
+        if (state.readChapters.length >= content.chapters.length) list.push("bookworm");
         if (state.castSpells.length >= 1) list.push("first-spell");
-        if (state.castSpells.length >= SPELLS.length) list.push("all-spells");
+        if (state.castSpells.length >= content.spells.length) list.push("all-spells");
         if (state.points >= 100) list.push("points-100");
         if (state.points >= 150) list.push("points-150");
         if (state.mapRevealed) list.push("map");
         return list;
-    }, [state]);
+    }, [state, content]);
 
     const earnedKey = earned.join("|");
     const notifiedRef = useRef<Set<string> | null>(null);
@@ -361,13 +368,13 @@ export function StorybookProvider({
         const fresh = current.filter((id) => !notifiedRef.current!.has(id));
         notifiedRef.current = new Set(current);
         fresh.forEach((id) => {
-            const achievement = ACHIEVEMENTS.find((item) => item.id === id);
+            const achievement = content.achievements.find((item) => item.id === id);
             if (achievement) {
-                pushToast(`Достижение: ${achievement.title}`, "magic");
+                pushToast(t("Достижение: {title}", { title: achievement.title }), "magic");
                 playSound("success");
             }
         });
-    }, [hydrated, earnedKey, pushToast, playSound]);
+    }, [hydrated, earnedKey, content, t, pushToast, playSound]);
 
     const value = useMemo<StorybookContextValue>(
         () => ({
@@ -375,7 +382,10 @@ export function StorybookProvider({
             hydrated,
             earned,
             toasts,
-            currentWand: WANDS_BY_ID[state.wand],
+            content,
+            locale,
+            t,
+            currentWand: content.wandsById[state.wand],
             setHouse,
             setWand,
             addPoints,
@@ -394,6 +404,9 @@ export function StorybookProvider({
             hydrated,
             earned,
             toasts,
+            content,
+            locale,
+            t,
             setHouse,
             setWand,
             addPoints,

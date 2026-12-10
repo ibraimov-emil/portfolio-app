@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { LucideProps } from "lucide-react";
-import { CHAPTERS } from "../data";
 import { useStorybook } from "../storybook-context";
 import type { ChapterIcon } from "../types";
 import styles from "../hp-storybook.module.css";
@@ -31,25 +30,25 @@ const CHAPTER_ICONS: Record<ChapterIcon, ComponentType<LucideProps>> = {
 };
 
 export function StoryBook() {
-    const { state, markChapterRead, choose, playSound } = useStorybook();
+    const { state, content, t, markChapterRead, choose, playSound } = useStorybook();
     const [index, setIndex] = useState(0);
     const [direction, setDirection] = useState<"next" | "prev">("next");
 
-    const chapter = CHAPTERS[index];
+    const chapter = content.chapters[index];
     const Icon = CHAPTER_ICONS[chapter.icon];
     const chosenOption = state.choices[chapter.id];
 
     const readCount = state.readChapters.length;
-    const progress = Math.round((readCount / CHAPTERS.length) * 100);
+    const progress = Math.round((readCount / content.chapters.length) * 100);
 
     const totalPoints = useMemo(
-        () => CHAPTERS.reduce((sum, item) => sum + item.choice.options[0].points, 0),
-        []
+        () => content.chapters.reduce((sum, item) => sum + item.choice.options[0].points, 0),
+        [content]
     );
 
     function go(delta: number) {
         const next = index + delta;
-        if (next < 0 || next >= CHAPTERS.length) return;
+        if (next < 0 || next >= content.chapters.length) return;
         markChapterRead(chapter.id);
         setDirection(delta > 0 ? "next" : "prev");
         setIndex(next);
@@ -67,10 +66,14 @@ export function StoryBook() {
         <div className={styles.bookShell}>
             <div className={styles.bookMeta}>
                 <span className={styles.eyebrow}>
-                    <BookOpen size={14} /> Читальный зал
+                    <BookOpen size={14} /> {t("Читальный зал")}
                 </span>
                 <span className={styles.bookProgressLabel}>
-                    Прочитано {readCount} из {CHAPTERS.length} · {progress}%
+                    {t("Прочитано {read} из {total} · {progress}%", {
+                        read: readCount,
+                        total: content.chapters.length,
+                        progress,
+                    })}
                 </span>
             </div>
 
@@ -97,12 +100,14 @@ export function StoryBook() {
                                 <span />
                             </div>
                             <p className={styles.chapterNote}>
-                                Глава {index + 1} из {CHAPTERS.length}. За выбор в конце главы
-                                начисляются очки факультета.
+                                {t(
+                                    "Глава {chapter} из {total}. За выбор в конце главы начисляются очки факультета.",
+                                    { chapter: index + 1, total: content.chapters.length }
+                                )}
                             </p>
                             {state.readChapters.includes(chapter.id) ? (
                                 <span className={styles.readBadge}>
-                                    <Check size={14} /> Глава прочитана
+                                    <Check size={14} /> {t("Глава прочитана")}
                                 </span>
                             ) : null}
                         </div>
@@ -163,7 +168,7 @@ export function StoryBook() {
                                     </p>
                                 ) : (
                                     <p className={styles.choiceHint}>
-                                        Выбор нельзя изменить. Как и в настоящей истории.
+                                        {t("Выбор нельзя изменить. Как и в настоящей истории.")}
                                     </p>
                                 )}
                             </div>
@@ -178,13 +183,13 @@ export function StoryBook() {
                     className={styles.navBtn}
                     onClick={() => go(-1)}
                     disabled={index === 0}
-                    aria-label="Предыдущая глава"
+                    aria-label={t("Предыдущая глава")}
                 >
-                    <ChevronLeft size={18} /> Назад
+                    <ChevronLeft size={18} /> {t("Назад")}
                 </button>
 
-                <div className={styles.chapterDots} role="tablist" aria-label="Главы">
-                    {CHAPTERS.map((item, itemIndex) => (
+                <div className={styles.chapterDots} role="tablist" aria-label={t("Главы")}>
+                    {content.chapters.map((item, itemIndex) => (
                         <button
                             key={item.id}
                             type="button"
@@ -216,16 +221,18 @@ export function StoryBook() {
                     type="button"
                     className={styles.navBtn}
                     onClick={() => go(1)}
-                    disabled={index === CHAPTERS.length - 1}
-                    aria-label="Следующая глава"
+                    disabled={index === content.chapters.length - 1}
+                    aria-label={t("Следующая глава")}
                 >
-                    Дальше <ChevronRight size={18} />
+                    {t("Дальше")} <ChevronRight size={18} />
                 </button>
             </div>
 
             <p className={styles.bookFoot}>
-                Всего за историю можно получить до {totalPoints} очков выборами и ещё{" "}
-                {CHAPTERS.length * 5} очков за прочитанные главы.
+                {t(
+                    "Всего за историю можно получить до {points} очков выборами и ещё {chapterPoints} очков за прочитанные главы.",
+                    { points: totalPoints, chapterPoints: content.chapters.length * 5 }
+                )}
             </p>
         </div>
     );

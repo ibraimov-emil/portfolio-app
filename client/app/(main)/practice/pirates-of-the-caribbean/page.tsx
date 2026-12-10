@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Golos_Text, Playfair_Display } from "next/font/google";
+import { getServerLocale } from "@/lib/server-locale";
 import PiratesOfTheCaribbean from "./pirates-of-the-caribbean";
 
 /* Editorial maritime pairing:
@@ -20,11 +21,19 @@ const body = Golos_Text({
     display: "swap",
 });
 
-export const metadata: Metadata = {
-    title: "Проклятие пяти морей: Пираты Карибского моря | Emil Ibraimov",
-    description:
-        "Интерактивная хроника пяти фильмов «Пираты Карибского моря»: ацтекское золото, кости лжеца, карта «Которую мужу не прочесть», источник молодости и трезубец Посейдона.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    const isRu = locale === "ru";
+
+    return {
+        title: isRu
+            ? "Проклятие пяти морей: Пираты Карибского моря | Emil Ibraimov"
+            : "Curse of the Five Seas: Pirates of the Caribbean | Emil Ibraimov",
+        description: isRu
+            ? "Интерактивная хроника пяти фильмов «Пираты Карибского моря»: ацтекское золото, кости лжеца, карта «Которую мужу не прочесть», источник молодости и трезубец Посейдона."
+            : "An interactive chronicle of the five Pirates of the Caribbean films: Aztec gold, liar's dice, the map no husband can read, the Fountain of Youth and the Trident of Poseidon.",
+    };
+}
 
 export default function Page() {
     return (

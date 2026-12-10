@@ -29,17 +29,9 @@ import {
     Waves,
 } from "lucide-react";
 import {
-    ACTS,
-    CALYPSO_LINES,
-    CHARACTERS,
-    COIN_SPOTS,
-    CREW,
-    EPILOGUE,
-    MERMAID_STEPS,
     MERMAID_TRUST_GOAL,
-    MOONS,
-    PEZO,
 } from "./data";
+import { usePotcT } from "./i18n";
 import { playSfx } from "./audio";
 import { AztecSkullMedallion } from "./skull-emblems";
 import { useGame } from "./state";
@@ -58,7 +50,9 @@ function SceneShell({
     art: ReactNode;
     children: ReactNode;
 }) {
-    const meta = ACTS.find((item) => item.id === act);
+    const { content } = useGame();
+    const t = usePotcT();
+    const meta = content.acts.find((item) => item.id === act);
 
     if (!meta) {
         return null;
@@ -69,7 +63,7 @@ function SceneShell({
             <header className={styles.sceneHead}>
                 <div>
                     <span className={styles.sceneKicker}>
-                        Акт {meta.roman} · {meta.film}
+                        {t("Акт {roman} · {film}", { roman: meta.roman, film: meta.film })}
                     </span>
                     <h2 className={styles.sceneTitle}>{meta.title}</h2>
                     <p className={styles.sceneLead}>{meta.tagline}</p>
@@ -88,8 +82,9 @@ function SceneShell({
 }
 
 function PezoRow({ act }: { act: number }) {
-    const { state, dispatch } = useGame();
-    const items = PEZO.filter((pezo) => pezo.act === act);
+    const { state, dispatch, content } = useGame();
+    const t = usePotcT();
+    const items = content.pezo.filter((pezo) => pezo.act === act);
 
     if (!items.length) {
         return null;
@@ -98,7 +93,7 @@ function PezoRow({ act }: { act: number }) {
     return (
         <div className={styles.pezoRow}>
             <span className={styles.pezoTitle}>
-                <Coins size={14} /> Песо этого акта
+                <Coins size={14} /> {t("Песо этого акта")}
             </span>
             <div className={styles.pezoList}>
                 {items.map((pezo) => {
@@ -147,6 +142,7 @@ function HoldButton({
     const [progress, setProgress] = useState(0);
     const timer = useRef<number | null>(null);
     const started = useRef(0);
+    const t = usePotcT();
 
     useEffect(
         () => () => {
@@ -210,18 +206,19 @@ function HoldButton({
                 aria-hidden
             />
             <span className={styles.holdLabel}>
-                {progress > 0 ? holdLabel : label}
+                {progress > 0 ? t(holdLabel) : t(label)}
             </span>
         </button>
     );
 }
 
 function MinusMoon() {
-    const { state, dispatch } = useGame();
+    const { state, dispatch, content } = useGame();
+    const t = usePotcT();
 
     return (
-        <div className={styles.miniMoon} role="group" aria-label="Фаза луны">
-            {MOONS.map((moon) => (
+        <div className={styles.miniMoon} role="group" aria-label={t("Фаза луны")}>
+            {content.moons.map((moon) => (
                 <button
                     key={moon.id}
                     type="button"
@@ -254,14 +251,16 @@ function RewardCard({
     note: string;
     children?: ReactNode;
 }) {
+    const t = usePotcT();
+
     return (
         <div className={styles.rewardCard} data-tone={tone}>
             <span className={styles.rewardIcon} aria-hidden>
                 {icon}
             </span>
             <div className={styles.rewardText}>
-                <strong>{title}</strong>
-                <span>{note}</span>
+                <strong>{t(title)}</strong>
+                <span>{t(note)}</span>
             </div>
             {children}
         </div>
@@ -320,13 +319,14 @@ function normAngle360(deg: number) {
 }
 
 function ActOne() {
-    const { state, dispatch, goldCurseActive, skeletonsVisible } = useGame();
+    const { state, dispatch, goldCurseActive, skeletonsVisible, content } = useGame();
+    const t = usePotcT();
     const [message, setMessage] = useState("");
     // 3-ring Aztec Medallion lock: align all three red notches to 0° (12 o'clock).
     const [rings, setRings] = useState<[number, number, number]>([135, 225, 90]);
     const [cipherSolved, setCipherSolved] = useState(state.coinReturned);
 
-    const moon = MOONS.find((item) => item.id === state.moon);
+    const moon = content.moons.find((item) => item.id === state.moon);
     const allZero =
         normAngle360(rings[0]) === 0 &&
         normAngle360(rings[1]) === 0 &&
@@ -351,7 +351,7 @@ function ActOne() {
             }
             if (next[0] === 0 && next[1] === 0 && next[2] === 0) {
                 setCipherSolved(true);
-                setMessage("Три ацтекские печати сомкнулись в полночь. Осталось омыть золото кровью.");
+                setMessage(t("Три ацтекские печати сомкнулись в полночь. Осталось омыть золото кровью."));
                 playSfx("coin");
             }
             return next;
@@ -370,15 +370,15 @@ function ActOne() {
                             className={styles.medallionSvg}
                         />
                         <div className={styles.medallionMeta}>
-                            <span>Солнце: {normAngle360(rings[0])}°</span>
-                            <span>Змея: {normAngle360(rings[1])}°</span>
-                            <span>Череп: {normAngle360(rings[2])}°</span>
+                            <span>{t("Солнце:")} {normAngle360(rings[0])}°</span>
+                            <span>{t("Змея:")} {normAngle360(rings[1])}°</span>
+                            <span>{t("Череп:")} {normAngle360(rings[2])}°</span>
                         </div>
                     </div>
                     <div className={styles.moonCard}>
                         <span className={styles.moonCardGlow} data-phase={state.moon} aria-hidden />
                         <div>
-                            <span className={styles.microLabel}>Луна над Исла де Муэрта</span>
+                            <span className={styles.microLabel}>{t("Луна над Исла де Муэрта")}</span>
                             <strong>{moon?.name}</strong>
                             <p>{moon?.note}</p>
                         </div>
@@ -389,22 +389,21 @@ function ActOne() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={goldCurseActive ? "danger" : "good"}>
                     <Skull size={14} />
-                    {goldCurseActive ? "Проклятие золота активно" : "Проклятие золота снято"}
+                    {goldCurseActive ? t("Проклятие золота активно") : t("Проклятие золота снято")}
                 </span>
                 <span className={styles.chip} data-tone={skeletonsVisible ? "danger" : "calm"}>
                     <Moon size={14} />
-                    {skeletonsVisible ? "Команда в костяном облике" : "Плоть скрывает кости"}
+                    {skeletonsVisible ? t("Команда в костяном облике") : t("Плоть скрывает кости")}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>I. Найди потерянный дублон на борту</h3>
+            <h3 className={styles.blockTitle}>{t("I. Найди потерянный дублон на борту")}</h3>
             <p className={styles.bodyText}>
-                В каменном сундуке Кортеса 881 монета. Пока последняя не вернётся с кровью того, кто её унёс,
-                мёртвые не знают покоя. Обыщи палубы «Чёрной жемчужины».
+                {t("В каменном сундуке Кортеса 881 монета. Пока последняя не вернётся с кровью того, кто её унёс, мёртвые не знают покоя. Обыщи палубы «Чёрной жемчужины».")}
             </p>
 
             <div className={styles.spotGrid}>
-                {COIN_SPOTS.map((spot) => {
+                {content.coinSpots.map((spot) => {
                     const isRight = state.coinSpot === spot.id;
                     return (
                         <button
@@ -416,7 +415,7 @@ function ActOne() {
                             onClick={() => {
                                 if (isRight) {
                                     dispatch({ type: "find-coin" });
-                                    setMessage("Дублон найден — он ледяной на ощупь. Теперь сведи кольца черепа на 0°.");
+                                    setMessage(t("Дублон найден — он ледяной на ощупь. Теперь сведи кольца черепа на 0°."));
                                     playSfx("coin");
                                 } else {
                                     setMessage(spot.miss);
@@ -443,13 +442,13 @@ function ActOne() {
             {state.coinFound && !state.coinReturned ? (
                 <div className={styles.subBlock}>
                     <div className={styles.subHead}>
-                        <span className={styles.microLabel}>II. Шифр медальона Кортеса (сцепленные кольца)</span>
+                        <span className={styles.microLabel}>{t("II. Шифр медальона Кортеса (сцепленные кольца)")}</span>
                         <span className={styles.counter}>
-                            {allZero || cipherSolved ? "Замок открыт (0° / 0° / 0°)" : "Совмести красные метки на 12 часов"}
+                            {allZero || cipherSolved ? t("Замок открыт (0° / 0° / 0°)") : t("Совмести красные метки на 12 часов")}
                         </span>
                     </div>
                     <p className={styles.hintLine}>
-                        Осторожно: кольцо Змеи сцеплено с челюстью Черепа и вращает его в обратную сторону.
+                        {t("Осторожно: кольцо Змеи сцеплено с челюстью Черепа и вращает его в обратную сторону.")}
                     </p>
                     <div className={styles.cipherControls}>
                         {[
@@ -458,7 +457,7 @@ function ActOne() {
                             { idx: 2 as const, name: "Челюсть Черепа" },
                         ].map((ring) => (
                             <div key={ring.idx} className={styles.cipherRow}>
-                                <span>{ring.name}</span>
+                                <span>{t(ring.name)}</span>
                                 <strong>{normAngle360(rings[ring.idx])}°</strong>
                                 <div className={styles.cipherBtns}>
                                     <button
@@ -466,7 +465,7 @@ function ActOne() {
                                         className={styles.iconButton}
                                         disabled={cipherSolved}
                                         onClick={() => rotateRing(ring.idx, -45)}
-                                        aria-label={`Повернуть ${ring.name} влево`}
+                                        aria-label={t("Повернуть {ring} влево", { ring: t(ring.name) })}
                                     >
                                         <RotateCcw size={14} />
                                     </button>
@@ -475,7 +474,7 @@ function ActOne() {
                                         className={styles.iconButton}
                                         disabled={cipherSolved}
                                         onClick={() => rotateRing(ring.idx, 45)}
-                                        aria-label={`Повернуть ${ring.name} вправо`}
+                                        aria-label={t("Повернуть {ring} вправо", { ring: t(ring.name) })}
                                     >
                                         <RotateCw size={14} />
                                     </button>
@@ -487,7 +486,7 @@ function ActOne() {
             ) : null}
 
             <p className={styles.liveLine} aria-live="polite">
-                {message}
+                {t(message)}
             </p>
 
             {state.coinFound && cipherSolved && !state.bloodPaid ? (
@@ -504,7 +503,7 @@ function ActOne() {
                         tone="danger"
                         onComplete={() => {
                             dispatch({ type: "pay-blood" });
-                            setMessage("Кровь омыла ацтекскую печать. Бросай монету в сундук.");
+                            setMessage(t("Кровь омыла ацтекскую печать. Бросай монету в сундук."));
                             playSfx("curse");
                         }}
                     />
@@ -523,11 +522,11 @@ function ActOne() {
                         data-variant="primary"
                         onClick={() => {
                             dispatch({ type: "return-coin" });
-                            setMessage("Крышка сундука захлопнулась. Мёртвые вновь стали смертными.");
+                            setMessage(t("Крышка сундука захлопнулась. Мёртвые вновь стали смертными."));
                             playSfx("curse");
                         }}
                     >
-                        Опустить в сундук
+                        {t("Опустить в сундук")}
                     </button>
                 </RewardCard>
             ) : null}
@@ -543,11 +542,11 @@ function ActOne() {
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Лунная проверка экипажа</span>
+                    <span className={styles.microLabel}>{t("Лунная проверка экипажа")}</span>
                     <MinusMoon />
                 </div>
                 <div className={styles.crew} data-skeletons={skeletonsVisible}>
-                    {CREW.map((name) => (
+                    {content.crew.map((name) => (
                         <div key={name} className={styles.crewMember}>
                             <span className={styles.figure}>
                                 <span className={styles.figureHuman} style={{ color: "#7e806c" }}>
@@ -632,6 +631,7 @@ function DutchmanArt({ angle, dragging }: { angle: number; dragging: boolean }) 
 
 function ActTwo() {
     const { state, dispatch, activeCharacter } = useGame();
+    const t = usePotcT();
 
     const [angle, setAngle] = useState(state.chestFlipped ? 180 : 0);
     const [dragging, setDragging] = useState(false);
@@ -680,7 +680,11 @@ function ActTwo() {
         setBid({ qty: openQty, face: favFace });
         setDicePhase("bidding");
         setGameMessage(
-            `Раунд открыт (${keepWins}/2 побед). Джонс ставит: минимум ${openQty}×[${DICE_FACES[favFace - 1]}]. Поднимешь или назовёшь лжецом?`
+            t("Раунд открыт ({wins}/2 побед). Джонс ставит: минимум {qty}×[{face}]. Поднимешь или назовёшь лжецом?", {
+                wins: keepWins,
+                qty: openQty,
+                face: DICE_FACES[favFace - 1],
+            })
         );
         playSfx("click");
     };
@@ -700,18 +704,28 @@ function ActTwo() {
             if (nextWins >= 2) {
                 dispatch({ type: "win-key" });
                 setGameMessage(
-                    `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}]. Вторая победа — Джонс с ненавистью отдаёт ключ!`
+                    t("На столе {actual}×[{face}]. Вторая победа — Джонс с ненавистью отдаёт ключ!", {
+                        actual,
+                        face: DICE_FACES[currentBid.face - 1],
+                    })
                 );
             } else {
                 setGameMessage(
-                    `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}]. Раунд за тобой (-25 лет долга). Начинай следующий.`
+                    t("На столе {actual}×[{face}]. Раунд за тобой (-25 лет долга). Начинай следующий.", {
+                        actual,
+                        face: DICE_FACES[currentBid.face - 1],
+                    })
                 );
             }
         } else {
             dispatch({ type: "adjust-debt", delta: 15 });
             playSfx("curse");
             setGameMessage(
-                `На столе ${actual}×[${DICE_FACES[currentBid.face - 1]}] при ставке ${currentBid.qty}. Джонс забирает раунд (+15 лет к службе).`
+                t("На столе {actual}×[{face}] при ставке {qty}. Джонс забирает раунд (+15 лет к службе).", {
+                    actual,
+                    face: DICE_FACES[currentBid.face - 1],
+                    qty: currentBid.qty,
+                })
             );
         }
     };
@@ -736,7 +750,12 @@ function ActTwo() {
         setBid(jRaise);
         playSfx("click");
         setGameMessage(
-            `Ты поднял до ${nextBid.qty}×[${DICE_FACES[nextBid.face - 1]}]. Джонс отвечает: минимум ${jRaise.qty}×[${DICE_FACES[jRaise.face - 1]}]!`
+            t("Ты поднял до {qty}×[{face}]. Джонс отвечает: минимум {jqty}×[{jface}]!", {
+                qty: nextBid.qty,
+                face: DICE_FACES[nextBid.face - 1],
+                jqty: jRaise.qty,
+                jface: DICE_FACES[jRaise.face - 1],
+            })
         );
     };
 
@@ -756,9 +775,9 @@ function ActTwo() {
             playSfx("curse");
             if (nextHp <= 0) {
                 setDuelOn(false);
-                setDuelMessage("Защита пробита! Тич сбил тебя с реи (+5 лет долга). Попробуй снова.");
+                setDuelMessage(t("Защита пробита! Тич сбил тебя с реи (+5 лет долга). Попробуй снова."));
             } else {
-                setDuelMessage(`Пропущенный удар! Осталось защиты: ${nextHp}/3.`);
+                setDuelMessage(t("Пропущенный удар! Осталось защиты: {guard}/3.", { guard: nextHp }));
                 duelTimer.current = window.setTimeout(() => nextAttack(nextHp, currentHits), 700);
             }
         }, 1250);
@@ -769,7 +788,7 @@ function ActTwo() {
         setGuardHp(3);
         setHits(0);
         setDuelOn(true);
-        setDuelMessage("Приготовься — Тич поднимает Меч Тритона...");
+        setDuelMessage(t("Приготовься — Тич поднимает Меч Тритона..."));
         if (duelTimer.current) window.clearTimeout(duelTimer.current);
         duelTimer.current = window.setTimeout(() => nextAttack(3, 0), 750);
     };
@@ -786,10 +805,10 @@ function ActTwo() {
             if (nextHits >= 3) {
                 setDuelOn(false);
                 dispatch({ type: "win-sword" });
-                setDuelMessage("Третий клинок отбит! Меч Тритона выбит из рук Эдварда Тича.");
+                setDuelMessage(t("Третий клинок отбит! Меч Тритона выбит из рук Эдварда Тича."));
                 return;
             }
-            setDuelMessage(`Чистое парирование (${nextHits}/3)!`);
+            setDuelMessage(t("Чистое парирование ({hits}/3)!", { hits: nextHits }));
             duelTimer.current = window.setTimeout(() => nextAttack(guardHp, nextHits), 700);
         } else {
             const nextHp = guardHp - 1;
@@ -799,9 +818,9 @@ function ActTwo() {
             playSfx("curse");
             if (nextHp <= 0) {
                 setDuelOn(false);
-                setDuelMessage("Неверная стойка — клинок пробил блок! (+5 лет долга).");
+                setDuelMessage(t("Неверная стойка — клинок пробил блок! (+5 лет долга)."));
             } else {
-                setDuelMessage(`Не та стойка! Защита: ${nextHp}/3 (+5 лет долга).`);
+                setDuelMessage(t("Не та стойка! Защита: {guard}/3 (+5 лет долга).", { guard: nextHp }));
                 duelTimer.current = window.setTimeout(() => nextAttack(nextHp, hits), 700);
             }
         }
@@ -852,7 +871,7 @@ function ActTwo() {
                         <DutchmanArt angle={angle} dragging={dragging} />
                     </div>
                     <p className={styles.dragHint}>
-                        Потяни корпус «Голландца» вправо до 180°, чтобы перевернуть корабль и добраться до сундука.
+                        {t("Потяни корпус «Голландца» вправо до 180°, чтобы перевернуть корабль и добраться до сундука.")}
                     </p>
                 </div>
             }
@@ -860,15 +879,15 @@ function ActTwo() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.chestFlipped ? "good" : "calm"}>
                     <Anchor size={14} />
-                    {state.chestFlipped ? "Корабль перевёрнут" : "На киле"}
+                    {state.chestFlipped ? t("Корабль перевёрнут") : t("На киле")}
                 </span>
                 <span className={styles.chip} data-tone={state.chestKeyWon ? "good" : "danger"}>
                     <KeyRound size={14} />
-                    {state.chestKeyWon ? "Ключ у тебя" : "Ключ у Джонса"}
+                    {state.chestKeyWon ? t("Ключ у тебя") : t("Ключ у Джонса")}
                 </span>
                 <span className={styles.chip} data-tone={state.heartTaken ? "good" : "calm"}>
                     <Heart size={14} />
-                    {state.heartTaken ? "Сердце в шкатулке" : "Сундук заперт"}
+                    {state.heartTaken ? t("Сердце в шкатулке") : t("Сундук заперт")}
                 </span>
             </div>
 
@@ -883,7 +902,7 @@ function ActTwo() {
                         playSfx("thunder");
                     }}
                 >
-                    Раскачать и перевернуть на 180°
+                    {t("Раскачать и перевернуть на 180°")}
                 </button>
             ) : null}
 
@@ -899,12 +918,12 @@ function ActTwo() {
                     <div className={styles.chestText}>
                         <strong>
                             {state.heartTaken
-                                ? "Сундук пуст. Сердце Джонса бьётся в твоих руках."
+                                ? t("Сундук пуст. Сердце Джонса бьётся в твоих руках.")
                                 : state.chestKeyWon
-                                  ? "Ключ подходит. Внутри ещё живое сердце."
-                                  : "Замок держит. Обыграй Джонса в кости лжеца."}
+                                  ? t("Ключ подходит. Внутри ещё живое сердце.")
+                                  : t("Замок держит. Обыграй Джонса в кости лжеца.")}
                         </strong>
-                        <span>Долг «Голландцу»: {state.debtYears} лет службы</span>
+                        <span>{t("Долг «Голландцу»: {years} лет службы", { years: state.debtYears })}</span>
                         {state.chestKeyWon && !state.heartTaken ? (
                             <button
                                 type="button"
@@ -915,7 +934,7 @@ function ActTwo() {
                                     playSfx("heart");
                                 }}
                             >
-                                Вынуть сердце
+                                {t("Вынуть сердце")}
                             </button>
                         ) : null}
                     </div>
@@ -925,8 +944,8 @@ function ActTwo() {
             {/* Real Liar's Dice */}
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Кости лжеца · Долг: {state.debtYears} лет</span>
-                    <span className={styles.counter}>Победы: {wins}/2</span>
+                    <span className={styles.microLabel}>{t("Кости лжеца · Долг: {years} лет", { years: state.debtYears })}</span>
+                    <span className={styles.counter}>{t("Победы: {wins}/2", { wins })}</span>
                 </div>
 
                 {state.chestKeyWon ? (
@@ -939,13 +958,13 @@ function ActTwo() {
                 ) : (
                     <div className={styles.gamePanel}>
                         <p className={styles.gameMessage} aria-live="polite">
-                            {gameMessage}
+                            {t(gameMessage)}
                         </p>
 
                         {dicePhase !== "idle" ? (
                             <div className={styles.diceTable}>
                                 <div>
-                                    <span className={styles.microLabel}>Твои кости</span>
+                                    <span className={styles.microLabel}>{t("Твои кости")}</span>
                                     <div className={styles.diceRow}>
                                         {playerDice.map((val, i) => (
                                             <span key={i} className={styles.die}>
@@ -956,7 +975,8 @@ function ActTwo() {
                                 </div>
                                 <div>
                                     <span className={styles.microLabel}>
-                                        Кости Джонса {activeCharacter.id === "barbossa" && dicePhase === "bidding" ? "(Барбосса подсмотрел 1)" : ""}
+                                        {t("Кости Джонса")}{" "}
+                                        {activeCharacter.id === "barbossa" && dicePhase === "bidding" ? t(" (Барбосса подсмотрел 1)") : ""}
                                     </span>
                                     <div className={styles.diceRow}>
                                         {jonesDice.map((val, i) => {
@@ -985,7 +1005,7 @@ function ActTwo() {
                                 data-variant="primary"
                                 onClick={() => dealDiceRound(wins)}
                             >
-                                {dicePhase === "idle" ? "Бросить кости под стаканы" : "Следующий бросок"}
+                                {dicePhase === "idle" ? t("Бросить кости под стаканы") : t("Следующий бросок")}
                             </button>
                         ) : (
                             <div className={styles.buttonRow}>
@@ -996,7 +1016,10 @@ function ActTwo() {
                                     disabled={bid.qty >= 6}
                                     onClick={() => raiseBid(bid.qty + 1, bid.face)}
                                 >
-                                    Поднять: {bid.qty + 1}×[{DICE_FACES[bid.face - 1]}]
+                                    {t("Поднять: {qty}×[{face}]", {
+                                        qty: bid.qty + 1,
+                                        face: DICE_FACES[bid.face - 1],
+                                    })}
                                 </button>
                                 {bid.face < 6 ? (
                                     <button
@@ -1005,7 +1028,10 @@ function ActTwo() {
                                         data-variant="ghost"
                                         onClick={() => raiseBid(bid.qty, bid.face + 1)}
                                     >
-                                        Ставка: {bid.qty}×[{DICE_FACES[bid.face]}]
+                                        {t("Ставка: {qty}×[{face}]", {
+                                            qty: bid.qty,
+                                            face: DICE_FACES[bid.face],
+                                        })}
                                     </button>
                                 ) : null}
                                 <button
@@ -1014,7 +1040,7 @@ function ActTwo() {
                                     data-variant="danger"
                                     onClick={() => resolveCall("player", bid)}
                                 >
-                                    Врёшь, Джонс!
+                                    {t("Врёшь, Джонс!")}
                                 </button>
                             </div>
                         )}
@@ -1025,9 +1051,9 @@ function ActTwo() {
             {/* Real 3-Stance Duel */}
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Дуэль на реях · Эдвард Тич</span>
+                    <span className={styles.microLabel}>{t("Дуэль на реях · Эдвард Тич")}</span>
                     <span className={styles.counter}>
-                        Парирования: {hits}/3 · Блок: {guardHp}/3
+                        {t("Парирования: {hits}/3 · Блок: {guard}/3", { hits, guard: guardHp })}
                     </span>
                 </div>
 
@@ -1041,7 +1067,7 @@ function ActTwo() {
                 ) : (
                     <div className={styles.duelPanel}>
                         <p className={styles.gameMessage} aria-live="polite">
-                            {duelMessage}
+                            {t(duelMessage)}
                         </p>
                         {!duelOn ? (
                             <button
@@ -1050,7 +1076,7 @@ function ActTwo() {
                                 data-variant="primary"
                                 onClick={startDuel}
                             >
-                                Скрестить клинки с Тичем
+                                {t("Скрестить клинки с Тичем")}
                             </button>
                         ) : (
                             <div className={styles.stanceGrid}>
@@ -1064,7 +1090,7 @@ function ActTwo() {
                                         onClick={() => chooseStance(st)}
                                     >
                                         <Shield size={16} />
-                                        {STANCE_LABELS[st].counter}
+                                        {t(STANCE_LABELS[st].counter)}
                                     </button>
                                 ))}
                             </div>
@@ -1089,6 +1115,8 @@ function MapArt({
     readable: boolean;
     rings: [number, number, number];
 }) {
+    const t = usePotcT();
+
     return (
         <div className={styles.mapArt} data-readable={readable}>
             <svg viewBox="0 0 300 300" className={styles.starMapSvg} aria-hidden>
@@ -1144,13 +1172,13 @@ function MapArt({
             <div className={styles.mapText} data-visible={readable}>
                 {readable ? (
                     <>
-                        <span>Полярный меридиан · Грот Трезубца</span>
-                        <span>Выровняй все три кольца карты на 0°</span>
+                        <span>{t("Полярный меридиан · Грот Трезубца")}</span>
+                        <span>{t("Выровняй все три кольца карты на 0°")}</span>
                     </>
                 ) : (
                     <>
-                        <span>«Которую мужу не прочесть»</span>
-                        <span>Звёздный рубин молчит для мужчины</span>
+                        <span>{t("«Которую мужу не прочесть»")}</span>
+                        <span>{t("Звёздный рубин молчит для мужчины")}</span>
                     </>
                 )}
             </div>
@@ -1159,9 +1187,10 @@ function MapArt({
 }
 
 function ActThree() {
-    const { state, dispatch, activeCharacter } = useGame();
-    const hasAllPezo = state.pezo.length >= PEZO.length;
-    const women = CHARACTERS.filter((character) => character.female).slice(0, 5);
+    const { state, dispatch, activeCharacter, content } = useGame();
+    const t = usePotcT();
+    const hasAllPezo = state.pezo.length >= content.pezo.length;
+    const women = content.characters.filter((character) => character.female).slice(0, 5);
     const [rings, setRings] = useState<[number, number, number]>(
         state.mapUnlocked ? [0, 0, 0] : [90, 270, 180]
     );
@@ -1194,8 +1223,8 @@ function ActThree() {
                     <div className={styles.mapReader}>
                         <Eye size={16} />
                         <span>
-                            На палубе: <strong>{activeCharacter.name}</strong> ·{" "}
-                            {activeCharacter.female ? "звёзды видны" : "карта нечитаема"}
+                            {t("На палубе:")} <strong>{activeCharacter.name}</strong> ·{" "}
+                            {activeCharacter.female ? t("звёзды видны") : t("карта нечитаема")}
                         </span>
                     </div>
                 </div>
@@ -1204,25 +1233,25 @@ function ActThree() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.mapUnlocked ? "good" : "danger"}>
                     <MapIcon size={14} />
-                    {state.mapUnlocked ? "Карта расшифрована" : "Кольца карты не сведены"}
+                    {state.mapUnlocked ? t("Карта расшифрована") : t("Кольца карты не сведены")}
                 </span>
                 <span className={styles.chip} data-tone={hasAllPezo ? "good" : "calm"}>
                     <Coins size={14} />
-                    Песо: {state.pezo.length}/9
+                    {t("Песо: {found}/9", { found: state.pezo.length })}
                 </span>
                 <span className={styles.chip} data-tone={state.calypsoSummoned ? "good" : "calm"}>
                     <Flame size={14} />
-                    {state.calypsoSummoned ? "Калипсо на свободе" : "Жаровня холодна"}
+                    {state.calypsoSummoned ? t("Калипсо на свободе") : t("Жаровня холодна")}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Карта Сяо Фэна · «Которую мужу не прочесть»</h3>
+            <h3 className={styles.blockTitle}>{t("Карта Сяо Фэна · «Которую мужу не прочесть»")}</h3>
             {!activeCharacter.female ? (
                 <div className={styles.lockPanel}>
                     <Lock size={18} />
                     <div>
-                        <strong>Строки рассыпаются под мужским взглядом.</strong>
-                        <p>Позови спутницу, чтобы проявить созвездия на диске:</p>
+                        <strong>{t("Строки рассыпаются под мужским взглядом.")}</strong>
+                        <p>{t("Позови спутницу, чтобы проявить созвездия на диске:")}</p>
                     </div>
                 </div>
             ) : null}
@@ -1254,12 +1283,12 @@ function ActThree() {
                     />
                 ) : !state.swordWon ? (
                     <p className={styles.hintLine}>
-                        Замок карты держит сталь — сначала добудь Меч Тритона во II акте.
+                        {t("Замок карты держит сталь — сначала добудь Меч Тритона во II акте.")}
                     </p>
                 ) : (
                     <div className={styles.cipherControls}>
                         <p className={styles.hintLine}>
-                            Поворот Внешнего обода увлекает за собой кольцо Течений. Выведи все три кольца на 0°.
+                            {t("Поворот Внешнего обода увлекает за собой кольцо Течений. Выведи все три кольца на 0°.")}
                         </p>
                         {[
                             { idx: 0 as const, label: "Внешний обод (сцеплен с течениями)" },
@@ -1267,14 +1296,14 @@ function ActThree() {
                             { idx: 2 as const, label: "Рубин Полярной звезды" },
                         ].map((item) => (
                             <div key={item.idx} className={styles.cipherRow}>
-                                <span>{item.label}</span>
+                                <span>{t(item.label)}</span>
                                 <strong>{rings[item.idx]}°</strong>
                                 <div className={styles.cipherBtns}>
                                     <button
                                         type="button"
                                         className={styles.iconButton}
                                         onClick={() => turnChart(item.idx, -90)}
-                                        aria-label={`${item.label} влево`}
+                                        aria-label={t("{label} влево", { label: t(item.label) })}
                                     >
                                         <RotateCcw size={14} />
                                     </button>
@@ -1282,7 +1311,7 @@ function ActThree() {
                                         type="button"
                                         className={styles.iconButton}
                                         onClick={() => turnChart(item.idx, 90)}
-                                        aria-label={`${item.label} вправо`}
+                                        aria-label={t("{label} вправо", { label: t(item.label) })}
                                     >
                                         <RotateCw size={14} />
                                     </button>
@@ -1290,7 +1319,7 @@ function ActThree() {
                             </div>
                         ))}
                         {aligned ? (
-                            <span className={styles.counter}>Совпадение найдено!</span>
+                            <span className={styles.counter}>{t("Совпадение найдено!")}</span>
                         ) : null}
                     </div>
                 )
@@ -1300,12 +1329,12 @@ function ActThree() {
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Костёр Калипсо</span>
-                    <span className={styles.counter}>{state.pezo.length}/9 песо</span>
+                    <span className={styles.microLabel}>{t("Костёр Калипсо")}</span>
+                    <span className={styles.counter}>{t("{found}/9 песо", { found: state.pezo.length })}</span>
                 </div>
                 {state.calypsoSummoned ? (
                     <div className={styles.calypso}>
-                        {CALYPSO_LINES.map((line) => (
+                        {content.calypsoLines.map((line) => (
                             <p key={line}>{line}</p>
                         ))}
                     </div>
@@ -1326,9 +1355,9 @@ function ActThree() {
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Мальстрём</span>
+                    <span className={styles.microLabel}>{t("Мальстрём")}</span>
                     <span className={styles.counter}>
-                        {state.maelstromPassed ? "Пройден" : "Воронка ждёт"}
+                        {state.maelstromPassed ? t("Пройден") : t("Воронка ждёт")}
                     </span>
                 </div>
                 {state.maelstromPassed ? (
@@ -1389,13 +1418,14 @@ function GrottoArt({ tear, chalice }: { tear: boolean; chalice: string | null })
 }
 
 function ActFour() {
-    const { state, dispatch } = useGame();
+    const { state, dispatch, content } = useGame();
+    const t = usePotcT();
     const [step, setStep] = useState(0);
     const [reply, setReply] = useState("");
     const [wrong, setWrong] = useState(false);
     const [clues, setClues] = useState<string[]>([]);
 
-    const current = MERMAID_STEPS[Math.min(step, MERMAID_STEPS.length - 1)];
+    const current = content.mermaidSteps[Math.min(step, content.mermaidSteps.length - 1)];
     const trust = state.mermaidTrust;
     // Left chalice is the tear chalice when coinSpot is "cabin", otherwise Right chalice
     const tearSide: "left" | "right" = state.coinSpot === "cabin" ? "left" : "right";
@@ -1445,15 +1475,15 @@ function ActFour() {
         >
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={trust >= MERMAID_TRUST_GOAL ? "good" : "calm"}>
-                    Доверие сирены: {trust}/3
+                    {t("Доверие сирены: {trust}/3", { trust })}
                 </span>
                 <span className={styles.chip} data-tone={state.tearCollected ? "good" : "calm"}>
-                    {state.tearCollected ? "Слеза получена" : "Сирена ждёт"}
+                    {state.tearCollected ? t("Слеза получена") : t("Сирена ждёт")}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Бухта Белой Пены</h3>
-            {!state.tearCollected && step < MERMAID_STEPS.length ? (
+            <h3 className={styles.blockTitle}>{t("Бухта Белой Пены")}</h3>
+            {!state.tearCollected && step < content.mermaidSteps.length ? (
                 <div className={styles.dialog}>
                     <p className={styles.dialogLine}>{current.line}</p>
                     <div className={styles.choices}>
@@ -1465,13 +1495,13 @@ function ActFour() {
                                 onClick={() => {
                                     if (option.correct) {
                                         dispatch({ type: "trust-mermaid" });
-                                        setStep((value) => Math.min(MERMAID_STEPS.length, value + 1));
+                                        setStep((value) => Math.min(content.mermaidSteps.length, value + 1));
                                         setReply(option.reply);
                                         setWrong(false);
                                         playSfx("tear");
                                     } else {
                                         dispatch({ type: "adjust-debt", delta: 10 });
-                                        setReply(`${option.reply} (+10 лет долга).`);
+                                        setReply(t("{reply} (+10 лет долга).", { reply: option.reply }));
                                         setWrong(true);
                                         playSfx("curse");
                                     }
@@ -1497,7 +1527,7 @@ function ActFour() {
                         playSfx("tear");
                     }}
                 >
-                    Принять слезу сирены
+                    {t("Принять слезу сирены")}
                 </button>
             ) : null}
 
@@ -1512,8 +1542,8 @@ function ActFour() {
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Две чаши Источника (осмотр перед выбором)</span>
-                    <span className={styles.counter}>Улики: {clues.length}/3</span>
+                    <span className={styles.microLabel}>{t("Две чаши Источника (осмотр перед выбором)")}</span>
+                    <span className={styles.counter}>{t("Улики: {found}/3", { found: clues.length })}</span>
                 </div>
 
                 {state.tearCollected ? (
@@ -1523,21 +1553,21 @@ function ActFour() {
                             className={styles.readerButton}
                             onClick={() => inspectChalice("condensation")}
                         >
-                            Проверить испарину
+                            {t("Проверить испарину")}
                         </button>
                         <button
                             type="button"
                             className={styles.readerButton}
                             onClick={() => inspectChalice("weight")}
                         >
-                            Взвесить в ладони
+                            {t("Взвесить в ладони")}
                         </button>
                         <button
                             type="button"
                             className={styles.readerButton}
                             onClick={() => inspectChalice("moonlight")}
                         >
-                            Поднести к луне
+                            {t("Поднести к луне")}
                         </button>
                     </div>
                 ) : null}
@@ -1545,7 +1575,7 @@ function ActFour() {
                 {clues.length ? (
                     <div className={styles.calypso}>
                         {clues.map((c) => (
-                            <p key={c}>{c}</p>
+                            <p key={c}>{t(c)}</p>
                         ))}
                     </div>
                 ) : null}
@@ -1558,8 +1588,8 @@ function ActFour() {
                         disabled={!state.tearCollected || state.chalice !== null}
                         onClick={() => drinkChalice("left")}
                     >
-                        <strong>Левая чаша</strong>
-                        <span>Серебро потемнело от времени. Выпей, если уверен в уликах.</span>
+                        <strong>{t("Левая чаша")}</strong>
+                        <span>{t("Серебро потемнело от времени. Выпей, если уверен в уликах.")}</span>
                     </button>
                     <button
                         type="button"
@@ -1568,15 +1598,15 @@ function ActFour() {
                         disabled={!state.tearCollected || state.chalice !== null}
                         onClick={() => drinkChalice("right")}
                     >
-                        <strong>Правая чаша</strong>
-                        <span>Серебро холодное, края без единой гравировки.</span>
+                        <strong>{t("Правая чаша")}</strong>
+                        <span>{t("Серебро холодное, края без единой гравировки.")}</span>
                     </button>
                 </div>
 
                 {state.chalice ? (
                     <div className={styles.epilogueCard} data-tone={state.chalice}>
-                        <strong>{EPILOGUE[state.chalice].title}</strong>
-                        <p>{EPILOGUE[state.chalice].text}</p>
+                        <strong>{content.epilogue[state.chalice].title}</strong>
+                        <p>{content.epilogue[state.chalice].text}</p>
                     </div>
                 ) : null}
             </div>
@@ -1597,13 +1627,14 @@ function FleetArt({
     shipPos: { col: number; row: number };
     safeRows: [number, number, number, number];
 }) {
+    const t = usePotcT();
     const cols = [0, 1, 2, 3];
     const rows = [0, 1, 2];
 
     return (
         <div className={styles.artFleet} data-mirror={mirror}>
             <div className={styles.fleetGridHeader}>
-                <span>{mirror ? "Отражение в чёрной воде: мачты видны" : "Туман Дьявольского треугольника"}</span>
+                <span>{mirror ? t("Отражение в чёрной воде: мачты видны") : t("Туман Дьявольского треугольника")}</span>
             </div>
             <div className={styles.seaTacticalGrid}>
                 {rows.map((r) =>
@@ -1630,15 +1661,18 @@ function FleetArt({
                 )}
             </div>
             <p className={styles.dragHint}>
-                Слева — «Жемчужина» (ряд {shipPos.row + 1}, колонка {shipPos.col + 1}/4). Включи зеркало,
-                чтобы увидеть в отражении затопленные реи «Безмолвной Марии».
+                {t("Слева — «Жемчужина» (ряд {row}, колонка {col}/4). Включи зеркало, чтобы увидеть в отражении затопленные реи «Безмолвной Марии».", {
+                    row: shipPos.row + 1,
+                    col: shipPos.col + 1,
+                })}
             </p>
         </div>
     );
 }
 
 function ActFive() {
-    const { state, dispatch, activeCharacter } = useGame();
+    const { state, dispatch, activeCharacter, content } = useGame();
+    const t = usePotcT();
     const [mirror, setMirror] = useState(false);
     const [shipPos, setShipPos] = useState<{ col: number; row: number }>({ col: 0, row: 1 });
     const [fleetMessage, setFleetMessage] = useState(
@@ -1656,7 +1690,7 @@ function ActFive() {
         [state.coinSpot]
     );
 
-    const canTake = state.mapUnlocked && state.pezo.length >= PEZO.length && state.tearCollected;
+    const canTake = state.mapUnlocked && state.pezo.length >= content.pezo.length && state.tearCollected;
     const isCarina = activeCharacter.id === "carina";
 
     const steerStep = (targetRow: number) => {
@@ -1666,7 +1700,9 @@ function ActFive() {
             dispatch({ type: "adjust-debt", delta: 15 });
             setShipPos({ col: 0, row: 1 });
             setFleetMessage(
-                `Удар о призрачную мачту «Безмолвной Марии» в колонке ${nextCol + 1}! (+15 лет долга). Отбросило назад.`
+                t("Удар о призрачную мачту «Безмолвной Марии» в колонке {col}! (+15 лет долга). Отбросило назад.", {
+                    col: nextCol + 1,
+                })
             );
             playSfx("curse");
             return;
@@ -1674,12 +1710,12 @@ function ActFive() {
         if (nextCol >= 3) {
             setShipPos({ col: 3, row: targetRow });
             dispatch({ type: "pass-fleet" });
-            setFleetMessage("Треугольник позади! «Безмолвная Мария» осталась в отражении.");
+            setFleetMessage(t("Треугольник позади! «Безмолвная Мария» осталась в отражении."));
             playSfx("thunder");
             return;
         }
         setShipPos({ col: nextCol, row: targetRow });
-        setFleetMessage(`Чистая вода (колонка ${nextCol + 1}/4). Выбирай следующий курс.`);
+        setFleetMessage(t("Чистая вода (колонка {col}/4). Выбирай следующий курс.", { col: nextCol + 1 }));
         playSfx("click");
     };
 
@@ -1691,15 +1727,15 @@ function ActFive() {
             <div className={styles.statusRow}>
                 <span className={styles.chip} data-tone={state.fleetPassed ? "good" : "calm"}>
                     <Eye size={14} />
-                    {state.fleetPassed ? "«Безмолвная Мария» пройдена" : `Курс: колонка ${shipPos.col + 1}/4`}
+                    {state.fleetPassed ? t("«Безмолвная Мария» пройдена") : t("Курс: колонка {col}/4", { col: shipPos.col + 1 })}
                 </span>
                 <span className={styles.chip} data-tone={state.tridentBroken ? "good" : "danger"}>
                     <Skull size={14} />
-                    {state.tridentBroken ? "Все проклятия сняты" : "Проклятия держат море"}
+                    {state.tridentBroken ? t("Все проклятия сняты") : t("Проклятия держат море")}
                 </span>
             </div>
 
-            <h3 className={styles.blockTitle}>Навигация сквозь «Безмолвную Марию»</h3>
+            <h3 className={styles.blockTitle}>{t("Навигация сквозь «Безмолвную Марию»")}</h3>
             <div className={styles.mirrorBar}>
                 <button
                     type="button"
@@ -1712,16 +1748,16 @@ function ActFive() {
                     aria-pressed={mirror}
                 >
                     <Eye size={16} />
-                    {mirror ? "Зеркало включено" : "Включить зеркало воды"}
+                    {mirror ? t("Зеркало включено") : t("Включить зеркало воды")}
                 </button>
             </div>
 
             {!state.fleetPassed ? (
                 <div className={styles.buttonRow}>
                     {[
-                        { row: 0, label: `В верхний ряд (кол. ${shipPos.col + 2})` },
-                        { row: 1, label: `В средний ряд (кол. ${shipPos.col + 2})` },
-                        { row: 2, label: `В нижний ряд (кол. ${shipPos.col + 2})` },
+                        { row: 0, label: t("В верхний ряд (кол. {col})", { col: shipPos.col + 2 }) },
+                        { row: 1, label: t("В средний ряд (кол. {col})", { col: shipPos.col + 2 }) },
+                        { row: 2, label: t("В нижний ряд (кол. {col})", { col: shipPos.col + 2 }) },
                     ].map((opt) => (
                         <button
                             key={opt.row}
@@ -1745,14 +1781,14 @@ function ActFive() {
             )}
 
             <p className={styles.liveLine} aria-live="polite">
-                {fleetMessage}
+                {t(fleetMessage)}
             </p>
 
             <div className={styles.subBlock}>
                 <div className={styles.subHead}>
-                    <span className={styles.microLabel}>Трезубец Посейдона</span>
+                    <span className={styles.microLabel}>{t("Трезубец Посейдона")}</span>
                     <span className={styles.counter}>
-                        {state.tridentOwned ? (state.tridentBroken ? "Сломан" : "Собран") : "В гроте"}
+                        {state.tridentOwned ? (state.tridentBroken ? t("Сломан") : t("Собран")) : t("В гроте")}
                     </span>
                 </div>
 
@@ -1769,9 +1805,9 @@ function ActFive() {
                     >
                         {state.fleetPassed
                             ? canTake
-                                ? "Взять Трезубец Посейдона"
-                                : "Не хватает карты, песо или слезы"
-                            : "Сначала пройди «Безмолвную Марию»"}
+                                ? t("Взять Трезубец Посейдона")
+                                : t("Не хватает карты, песо или слезы")
+                            : t("Сначала пройди «Безмолвную Марию»")}
                     </button>
                 ) : (
                     <div className={styles.tridentPanel} data-broken={state.tridentBroken}>
@@ -1789,13 +1825,13 @@ function ActFive() {
                         <div>
                             <strong>
                                 {state.tridentBroken
-                                    ? "Трезубец сломан. Проклятия моря развеяны."
-                                    : "Трезубец собран. Море во власти мёртвых."}
+                                    ? t("Трезубец сломан. Проклятия моря развеяны.")
+                                    : t("Трезубец собран. Море во власти мёртвых.")}
                             </strong>
                             <p>
                                 {state.tridentBroken
-                                    ? "«Летучий голландец» свободен, Салазар смертен, затмение бессильно."
-                                    : "Пока трезубец цел, проклятия продолжают жить."}
+                                    ? t("«Летучий голландец» свободен, Салазар смертен, затмение бессильно.")
+                                    : t("Пока трезубец цел, проклятия продолжают жить.")}
                             </p>
                             {isCarina ? (
                                 <button
@@ -1812,12 +1848,12 @@ function ActFive() {
                                         }
                                     }}
                                 >
-                                    {state.tridentBroken ? "Собрать трезубец" : "Сломать трезубец"}
+                                    {state.tridentBroken ? t("Собрать трезубец") : t("Сломать трезубец")}
                                 </button>
                             ) : (
                                 <div className={styles.lockInline}>
                                     <Lock size={16} />
-                                    <span>Сломать может только Карина Смит.</span>
+                                    <span>{t("Сломать может только Карина Смит.")}</span>
                                     <button
                                         type="button"
                                         className={styles.readerButton}
@@ -1826,7 +1862,7 @@ function ActFive() {
                                             playSfx("click");
                                         }}
                                     >
-                                        Позвать Карину
+                                        {t("Позвать Карину")}
                                     </button>
                                 </div>
                             )}
@@ -1837,8 +1873,8 @@ function ActFive() {
 
             {state.tridentBroken && state.chalice ? (
                 <div className={styles.finalCard}>
-                    <strong>Эпилог хроники</strong>
-                    <p>{EPILOGUE[state.chalice].text}</p>
+                    <strong>{t("Эпилог хроники")}</strong>
+                    <p>{content.epilogue[state.chalice].text}</p>
                 </div>
             ) : null}
         </SceneShell>

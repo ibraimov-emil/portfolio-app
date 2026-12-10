@@ -3,7 +3,7 @@
 import { Flame, Sparkles, Sprout, Waves, Wind } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 import type { ComponentType } from "react";
-import { HOUSE_THEME } from "../data";
+import { useStorybook } from "../storybook-context";
 import type { CrestIcon, ThemeId } from "../types";
 import styles from "../hp-storybook.module.css";
 
@@ -30,7 +30,8 @@ export function HouseCrest({
     showName = false,
     decorative = false,
 }: HouseCrestProps) {
-    const meta = HOUSE_THEME[theme];
+    const { content } = useStorybook();
+    const meta = content.houseTheme[theme];
     const Icon = CREST_ICONS[meta.icon];
     const gradientId = `hp-crest-${theme}`;
 

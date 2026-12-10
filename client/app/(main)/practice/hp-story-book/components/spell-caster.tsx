@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { Sparkles, WandSparkles } from "lucide-react";
-import { SPELLS } from "../data";
 import { useStorybook } from "../storybook-context";
 import type { Spell } from "../types";
 import styles from "../hp-storybook.module.css";
@@ -25,7 +24,7 @@ const reducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function SpellCaster() {
-    const { state, castSpell, playSound, pushToast } = useStorybook();
+    const { state, content, t, castSpell, playSound, pushToast } = useStorybook();
     const [lastSpell, setLastSpell] = useState<Spell | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const particlesRef = useRef<Particle[]>([]);
@@ -186,25 +185,26 @@ export function SpellCaster() {
             <div className={styles.sectionHead}>
                 <div>
                     <span className={styles.eyebrow}>
-                        <WandSparkles size={14} /> Практикум заклинаний
+                        <WandSparkles size={14} /> {t("Практикум заклинаний")}
                     </span>
-                    <h2 className={styles.sectionTitle}>Заклинания</h2>
+                    <h2 className={styles.sectionTitle}>{t("Заклинания")}</h2>
                     <p className={styles.sectionLead}>
-                        Нажми на карточку, чтобы произнести заклинание. Каждое новое
-                        заклинание приносит очки факультета.
+                        {t(
+                            "Нажми на карточку, чтобы произнести заклинание. Каждое новое заклинание приносит очки факультета."
+                        )}
                     </p>
                 </div>
                 <div className={styles.spellCounterCard}>
-                    <span className={styles.eyebrow}>Открыто</span>
+                    <span className={styles.eyebrow}>{t("Открыто")}</span>
                     <strong>
                         {discovered}
-                        <small> / {SPELLS.length}</small>
+                        <small> / {content.spells.length}</small>
                     </strong>
                 </div>
             </div>
 
             <div className={styles.spellGrid}>
-                {SPELLS.map((spell) => {
+                {content.spells.map((spell) => {
                     const used = state.castSpells.includes(spell.id);
                     return (
                         <button

@@ -10,6 +10,7 @@ import {
     type Dispatch,
     type ReactNode,
 } from "react";
+import { getLocale } from "@/lib/locale";
 import {
     CHARACTERS,
     COIN_SPOTS,
@@ -19,6 +20,7 @@ import {
     type CoinSpotId,
     type MoonPhase,
 } from "./data";
+import { getPotcContent, type PotcContent } from "./content";
 
 export const POTC_STORAGE_KEY = "potc:voyage:v1";
 export const MERMAID_TRUST_GOAL = 3;
@@ -338,7 +340,7 @@ export function nextStep(state: PotcState): NextStep {
         return { act: 3, hint: "Разруби замок на книжке Мечом Тритона" };
     }
     if (state.pezo.length < PEZO.length) {
-        return { act: 3, hint: `Собери девять песо (${state.pezo.length}/9)` };
+        return { act: 3, hint: "Собери девять песо ({found}/9)" };
     }
     if (!state.calypsoSummoned) {
         return { act: 3, hint: "Сожги девять песо и вызови Калипсо" };
@@ -385,6 +387,7 @@ export function progressCount(state: PotcState): number {
 export interface PotcContextValue {
     state: PotcState;
     dispatch: Dispatch<PotcAction>;
+    content: PotcContent;
     goldCurseActive: boolean;
     skeletonsVisible: boolean;
     activeCharacter: CharacterMeta;
@@ -409,6 +412,8 @@ function readSavedState(): Partial<PotcState> | null {
 export function PotcProvider({ children }: { children: ReactNode }) {
     const [state, dispatch] = useReducer(potcReducer, undefined, () => createInitialState());
     const [fullyHydrated, setFullyHydrated] = useState(false);
+    const locale = getLocale();
+    const content = useMemo(() => getPotcContent(locale), [locale]);
 
     useEffect(() => {
         const saved = readSavedState();
@@ -434,7 +439,8 @@ export function PotcProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo<PotcContextValue>(() => {
         const activeCharacter =
-            CHARACTERS.find((item) => item.id === state.characterId) ?? CHARACTERS[0];
+            content.characters.find((item) => item.id === state.characterId) ??
+            content.characters[0];
         const goldCurseActive = !state.coinReturned && !state.tridentBroken;
         const skeletonsVisible =
             goldCurseActive &&
@@ -444,12 +450,13 @@ export function PotcProvider({ children }: { children: ReactNode }) {
         return {
             state,
             dispatch,
+            content,
             goldCurseActive,
             skeletonsVisible,
             activeCharacter,
             fullyHydrated,
         };
-    }, [state, fullyHydrated]);
+    }, [state, fullyHydrated, content]);
 
     return <PotcContext.Provider value={value}>{children}</PotcContext.Provider>;
 }
