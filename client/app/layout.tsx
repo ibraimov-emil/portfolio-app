@@ -13,6 +13,16 @@ const inter = Inter({subsets: ["latin"]});
 // cookie on the server, so it no longer needs a client-side patch.
 const bootScript = `(function(){try{var value=localStorage.getItem("film-theme");if(value==="pirates"||value==="hogwarts"){document.documentElement.setAttribute("data-film",value);}}catch(error){}})();`;
 
+// Verification codes for Google Search Console and Yandex Webmaster.
+// Both spellings are accepted: the server-only name is preferred, but
+// NEXT_PUBLIC_* keeps existing deployments working.
+const googleVerification =
+    process.env.GOOGLE_SITE_VERIFICATION ||
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+const yandexVerification =
+    process.env.YANDEX_VERIFICATION ||
+    process.env.NEXT_PUBLIC_YANDEX_VERIFICATION;
+
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),
     title: {
@@ -73,8 +83,8 @@ export const metadata: Metadata = {
         },
     },
     verification: {
-        google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
-        yandex: process.env.NEXT_PUBLIC_YANDEX_VERIFICATION || undefined,
+        google: googleVerification || undefined,
+        yandex: yandexVerification || undefined,
     },
     formatDetection: {
         telephone: false,
