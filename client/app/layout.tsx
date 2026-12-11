@@ -14,14 +14,20 @@ const inter = Inter({subsets: ["latin"]});
 const bootScript = `(function(){try{var value=localStorage.getItem("film-theme");if(value==="pirates"||value==="hogwarts"){document.documentElement.setAttribute("data-film",value);}}catch(error){}})();`;
 
 // Verification codes for Google Search Console and Yandex Webmaster.
-// Both spellings are accepted: the server-only name is preferred, but
-// NEXT_PUBLIC_* keeps existing deployments working.
+// Env vars win; the literals below keep the deployed site verifiable without
+// extra Vercel configuration. Verification tokens are public by design — they
+// only prove that whoever controls the code also controls the site.
+const GOOGLE_VERIFICATION_FALLBACK = "4wJycp9CqutAq49OYe4qnQ_qSI2EE-dNtA7WDrKwSKY";
+const YANDEX_VERIFICATION_FALLBACK = "cf75a4235b5a491b";
+
 const googleVerification =
     process.env.GOOGLE_SITE_VERIFICATION ||
-    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+    GOOGLE_VERIFICATION_FALLBACK;
 const yandexVerification =
     process.env.YANDEX_VERIFICATION ||
-    process.env.NEXT_PUBLIC_YANDEX_VERIFICATION;
+    process.env.NEXT_PUBLIC_YANDEX_VERIFICATION ||
+    YANDEX_VERIFICATION_FALLBACK;
 
 export const metadata: Metadata = {
     metadataBase: new URL(SITE_URL),

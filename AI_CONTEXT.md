@@ -266,12 +266,11 @@
 - Проверено в production-сборке: `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/blog/rss.xml`, `og:image`, `twitter:image`, JSON-LD, EN/RU (`<html lang>` из cookie), 404 для неизвестных путей.
 
 **Подключение Google Search Console и Яндекс Вебмастера:**
-1. В Google Search Console добавить ресурс `https://cv-emil.vercel.app` (или свой домен), выбрать подтверждение «HTML-тег» и скопировать значение `content` из `<meta name="google-site-verification" ...>`.
-2. В Яндекс Вебмастере добавить сайт, выбрать подтверждение «HTML-тег» и скопировать значение из `<meta name="yandex-verification" ...>`.
-3. В Vercel → Project → Settings → Environment Variables добавить `GOOGLE_SITE_VERIFICATION` и `YANDEX_VERIFICATION` с этими значениями (для Production и Preview), затем redeploy.
-4. После деплоя нажать «Подтвердить» в обеих консолях.
-5. Отправить `https://cv-emil.vercel.app/sitemap.xml` в Google Search Console и Яндекс Вебмастер; в Яндексе дополнительно включить «Переобход страниц».
-6. Коды подтверждения публичны по своей природе — мета-теги видны в HTML, это нормально. HTML-файлы подтверждения не нужны.
+- Яндекс: файл подтверждения лежит в `client/public/yandex_cf75a4235b5a491b.html` и отдаётся по адресу `https://cv-emil.vercel.app/yandex_cf75a4235b5a491b.html`. В Вебмастере достаточно нажать «Подтвердить» (файл уже в деплое). Дополнительно в HTML выводится `<meta name="yandex-verification">`.
+- Google: `cv-emil.vercel.app` — домен Vercel, DNS-записи менять нельзя, поэтому проверка через TXT-запись для ресурса-домена недоступна. Нужно добавить ресурс с префиксом URL `https://cv-emil.vercel.app/` и подтвердить его HTML-тегом.
+- Значения подтверждения берутся из `GOOGLE_SITE_VERIFICATION` / `YANDEX_VERIFICATION` (или старых `NEXT_PUBLIC_*`), а при их отсутствии — из публичных констант в `client/app/layout.tsx`, поэтому подтверждение работает и без настройки env в Vercel.
+- После деплоя отправить `https://cv-emil.vercel.app/sitemap.xml` в Google Search Console и Яндекс Вебмастер; в Яндексе дополнительно включить «Переобход страниц».
+- Коды подтверждения публичны по своей природе — мета-теги и файл видны в HTML, это нормально.
 
 Примечание: sitelinks под поисковой выдачей Google не настраиваются вручную — они появляются автоматически при понятной структуре разделов, внутренних ссылках, sitemap и уникальных title/description (всё это уже добавлено).
 
