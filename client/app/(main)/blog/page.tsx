@@ -6,11 +6,14 @@ import { createServerTranslator, getServerLocale, getServerTranslations } from "
 import { getPosts } from "@/services/post";
 import { BlogPostCard } from "@/components/shared/blog-post-card";
 import ErrorHandler from "@/components/shared/ErrorHandler";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildPageMetadata } from "@/lib/seo";
+import { collectionPageSchema, graph } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-    title: "Blog | Emil Ibraimov",
-    description: "Notes on frontend, Next.js, and product UI",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    return buildPageMetadata(locale, "blog", "/blog");
+}
 
 export const revalidate = 60;
 
@@ -34,6 +37,20 @@ export default async function BlogPage() {
 
     return (
         <div className="min-h-screen">
+            <JsonLd
+                data={graph([
+                    collectionPageSchema({
+                        name: "Blog — frontend notes",
+                        description:
+                            "Notes on frontend architecture, Next.js App Router, TypeScript and product UI.",
+                        path: "/blog",
+                        items: items.map((post) => ({
+                            name: post.title,
+                            path: `/blog/${post.slug}`,
+                        })),
+                    }),
+                ])}
+            />
             <Container>
                 <section className="mb-12 max-w-3xl space-y-3">
                     <Title text={t("blog.title")} size="2xl" className="font-bold" />

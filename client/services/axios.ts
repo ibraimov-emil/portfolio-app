@@ -5,6 +5,8 @@ import { isTokenExpired } from '@/lib/jwt';
 
 export const axiosInstance = axios.create({
     baseURL: process.env.NEXT_PUBLIC_API_URL,
+    // Keep server-rendered pages and sitemap from hanging when Strapi is down.
+    timeout: 10000,
     paramsSerializer: {
         serialize: (params) => qs.stringify(params, { encodeValuesOnly: true })
     }

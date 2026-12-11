@@ -248,10 +248,22 @@
 ---
 
 ### Фаза 7 — Полировка и связка
-- [ ] SEO, OG для blog/films
-- [ ] Home рассказывает историю продукта (Labs + Blog + Tracker + Themes)
+- [x] SEO, OG для blog/films
+- [x] Home рассказывает историю продукта (Labs + Blog + Tracker + Themes)
 - [ ] Опционально: пост в блоге «как сделан tracker / n8n / film themes» = публичный кейс **своего** продукта
 - [ ] Синхронизация актуального ТЗ в Obsidian
+
+**Реализация SEO (2026-12-11):**
+- Центральный конфиг `client/lib/site.ts`: `SITE_URL` (env `NEXT_PUBLIC_SITE_URL`, fallback `https://cv-emil.vercel.app`), контакты, EN/RU тексты, реестр маршрутов для sitemap.
+- `client/lib/seo.ts` — общие билдеры metadata: canonical, Open Graph (`og:image` 1200×630), Twitter `summary_large_image`, RSS alternate, article-поля для постов.
+- Корневой `client/app/layout.tsx`: `metadataBase`, title template, description, keywords, authors, robots (+`max-image-preview:large`), verification через `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_YANDEX_VERIFICATION`, manifest, viewport/theme-color.
+- Технические маршруты: `app/sitemap.ts` (статические разделы + published посты), `app/robots.ts` (закрыты `/api`, `/python-api`, `/profile`, `/tools/tracker`, storybook), `app/manifest.ts`, `app/(main)/blog/rss.xml/route.ts`.
+- OG-картинки генерируются через `next/og`: `app/opengraph-image.tsx`, `app/twitter-image.tsx`, `app/(main)/blog/[slug]/opengraph-image.tsx` (+ twitter). У постов с обложкой используется обложка, иначе — сгенерированная карточка.
+- JSON-LD: `Person` + `WebSite` + `ProfilePage` + `ItemList` (навигация) на главной; `AboutPage`/`ProfilePage` на About/CV; `CollectionPage` + `ItemList` на Labs/Blog; `BlogPosting` + `BreadcrumbList` в постах; `WebApplication` в practice-разделах.
+- Видимые хлебные крошки на страницах постов; футер с текстовыми ссылками на все разделы; на главной — блок «Sections» с описательными ссылками (Labs, Blog, Tools, CV, About, Film themes) для внутренней перелинковки и sitelinks.
+- Исправлен SSR: `Providers` больше не возвращает `null` до клиентского эффекта — локализованные сообщения приходят с сервера, поэтому HTML страниц содержит контент, заголовки и JSON-LD (раньше краулер видел пустой shell).
+- Axios timeout 10s, чтобы sitemap/SSR не зависали при недоступном Strapi. `poweredByHeader: false`.
+- Проверено в production-сборке: `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/blog/rss.xml`, `og:image`, `twitter:image`, JSON-LD, EN/RU (`<html lang>` из cookie), 404 для неизвестных путей.
 
 ---
 

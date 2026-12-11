@@ -4,12 +4,13 @@ import { Title } from "@/components/shared/title";
 import { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
+import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-    title: "Tools | Emil Ibraimov",
-    description: "Tools — a personal time tracker for projects and tasks",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    return buildPageMetadata(locale, "tools", "/tools");
+}
 
 export default async function ToolsPage() {
     const messages = await getServerTranslations();

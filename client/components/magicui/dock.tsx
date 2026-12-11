@@ -10,6 +10,8 @@ export interface DockProps extends VariantProps<typeof dockVariants> {
   magnification?: number;
   distance?: number;
   children: React.ReactNode;
+  role?: React.AriaRole;
+  "aria-label"?: string;
 }
 
 const DEFAULT_MAGNIFICATION = 60;

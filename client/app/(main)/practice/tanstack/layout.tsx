@@ -1,8 +1,13 @@
-'use client';
 import type React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-const queryClient = new QueryClient()
+import type { Metadata } from 'next';
+
+import { JsonLd } from '@/components/seo/json-ld';
+import { buildPracticeMetadata } from '@/lib/seo';
+import { graph, webApplicationSchema } from '@/lib/structured-data';
+import { PRACTICE_SEO } from '@/lib/site';
+import { TanstackProviders } from './providers';
+
+export const metadata: Metadata = buildPracticeMetadata('tanstack');
 
 export default function TanstackLayout({
     children,
@@ -10,9 +15,17 @@ export default function TanstackLayout({
     children: React.ReactNode;
 }) {
     return (
-        <QueryClientProvider client={queryClient}>
+        <TanstackProviders>
+            <JsonLd
+                data={graph([
+                    webApplicationSchema({
+                        name: PRACTICE_SEO.tanstack.title,
+                        description: PRACTICE_SEO.tanstack.description,
+                        path: PRACTICE_SEO.tanstack.path,
+                    }),
+                ])}
+            />
             {children}
-            <ReactQueryDevtools initialIsOpen={false} />
-        </QueryClientProvider>
+        </TanstackProviders>
     );
 }

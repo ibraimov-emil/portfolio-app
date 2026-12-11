@@ -5,15 +5,21 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
-import { createServerTranslator, getServerTranslations } from "@/lib/server-locale";
+import { createServerTranslator, getServerLocale, getServerTranslations } from "@/lib/server-locale";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildPageMetadata } from "@/lib/seo";
+import { aboutPageSchema, graph, personSchema } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-    title: "About | Emil Ibraimov",
-    description: "About Emil Ibraimov — Frontend developer (React / Next.js)",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    return buildPageMetadata(locale, "about", "/about");
+}
 
 export default async function AboutPage() {
-    const messages = await getServerTranslations();
+    const [messages, locale] = await Promise.all([
+        getServerTranslations(),
+        getServerLocale(),
+    ]);
     const t = createServerTranslator(messages);
 
     const focuses = [
@@ -24,6 +30,7 @@ export default async function AboutPage() {
 
     return (
         <div className="min-h-screen">
+            <JsonLd data={graph([personSchema(locale), aboutPageSchema(locale)])} />
             <Container>
                 <section className="mb-16 max-w-3xl">
                     <Title text={t('about.title')} size="2xl" className="font-bold mb-4" />

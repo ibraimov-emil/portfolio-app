@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 // in sync when changing settings, or delete the .mjs file and update Dockerfile.
 const nextConfig: NextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
   async redirects() {
     return [
       {

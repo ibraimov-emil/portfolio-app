@@ -5,11 +5,14 @@ import { Metadata } from "next";
 import { getServerLocale } from "@/lib/server-locale";
 import { getCvContent } from "@/data/cv";
 import { Github, Mail, MapPin, Phone, Send } from "lucide-react";
+import { JsonLd } from "@/components/seo/json-ld";
+import { buildPageMetadata } from "@/lib/seo";
+import { graph, personSchema, resumePageSchema } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-    title: "Resume | Emil Ibraimov",
-    description: "Emil Ibraimov — Frontend developer (React / Next.js) resume",
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const locale = await getServerLocale();
+    return buildPageMetadata(locale, "cv", "/cv");
+}
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +25,7 @@ export default async function ResumePage() {
 
     return (
         <div className="min-h-screen">
+            <JsonLd data={graph([personSchema(locale), resumePageSchema(locale)])} />
             <Container>
                 <header className="mb-12 max-w-4xl space-y-4">
                     <div className="space-y-2">

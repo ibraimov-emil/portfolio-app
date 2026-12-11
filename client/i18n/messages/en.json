@@ -16,7 +16,18 @@
     "ctaResume": "Resume",
     "ctaAbout": "About",
     "soon": "Soon",
-    "sectionsHint": "Public proof lives in Labs and the blog — not in NDA client case studies."
+    "sectionsHint": "Public proof lives in Labs and the blog — not in NDA client case studies.",
+    "exploreTitle": "Sections",
+    "exploreLabs": "Interactive demos: marketplace, data fetching, realtime and AI chat, themed film pages.",
+    "exploreBlog": "Practical notes on frontend architecture, Next.js App Router and product UI.",
+    "exploreTools": "A personal time tracker for projects and tasks.",
+    "exploreCv": "Full experience, stack and contacts.",
+    "exploreAbout": "How I work, what I focus on and where I am based.",
+    "exploreThemesTitle": "Film themes",
+    "exploreThemes": "Neutral, Pirates and Hogwarts skins that switch the whole interface."
+  },
+  "footer": {
+    "tagline": "Frontend developer · React / Next.js · Labs, blog, tools and CV."
   },
   "navbar": {
     "home": "Home",

@@ -14,41 +14,45 @@ import { store } from '@/store';
 
 const queryClient = new QueryClient()
 
-export const Providers: React.FC<React.PropsWithChildren> = ({children}) => {
-    const [locale, setLocale] = React.useState<Locale>('en');
-    const [messages, setMessages] = React.useState({});
-    const [isLoading, setIsLoading] = React.useState(true);
+type ProvidersProps = React.PropsWithChildren<{
+    initialLocale: Locale;
+    // Messages are serialized from the server so the first render already has
+    // translations. Without this the whole tree would have to wait for a
+    // client-side effect, which leaves crawlers with an empty HTML document.
+    initialMessages: Record<string, unknown>;
+}>;
+
+export const Providers: React.FC<ProvidersProps> = ({children, initialLocale, initialMessages}) => {
+    const [locale, setLocale] = React.useState<Locale>(initialLocale);
+    const [messages, setMessages] = React.useState(initialMessages);
 
     React.useEffect(() => {
         const loadLocale = async () => {
             const currentLocale = getLocale();
-            setLocale(currentLocale);
-            
+            if (currentLocale === locale) return;
+
             const msgs = await getMessages(currentLocale);
+            setLocale(currentLocale);
             setMessages(msgs);
-            setIsLoading(false);
         };
 
         loadLocale();
 
-        // Listen for locale changes
-        const handleLocaleChange = (event: CustomEvent<{ locale: Locale }>) => {
+        // Listen for locale changes (setLocale reloads the page, this keeps other
+        // consumers in sync if a future flow updates the cookie without reloading).
+        const handleLocaleChange = () => {
             loadLocale();
         };
-
         window.addEventListener('locale-change', handleLocaleChange as EventListener);
         return () => {
             window.removeEventListener('locale-change', handleLocaleChange as EventListener);
         };
-    }, []);
-
-    if (isLoading) {
-        return null; // or a loading spinner
-    }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [locale]);
 
     return (
         <>
-            <NextIntlClientProvider locale={locale} messages={messages}>
+            <NextIntlClientProvider locale={locale} messages={messages} timeZone="UTC">
                 <ThemeProvider attribute="class" defaultTheme="light">
                     <FilmThemeProvider>
                         <ReduxProvider store={store}>
