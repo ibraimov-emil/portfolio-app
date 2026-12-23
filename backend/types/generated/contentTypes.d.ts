@@ -443,6 +443,187 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAudioRoomAudioRoom extends Struct.CollectionTypeSchema {
+  collectionName: 'audio_rooms';
+  info: {
+    description: 'Rooms for collaborative music listening';
+    displayName: 'Audio Room';
+    pluralName: 'audio-rooms';
+    singularName: 'audio-room';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    admins: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::users-permissions.user'
+    >;
+    bannedUsers: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::users-permissions.user'
+    >;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    currentPosition: Schema.Attribute.Float & Schema.Attribute.DefaultTo<0>;
+    currentTrack: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::audio-track.audio-track'
+    >;
+    description: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 500;
+      }>;
+    host: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    isPlaying: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    isPublic: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::audio-room.audio-room'
+    > &
+      Schema.Attribute.Private;
+    maxUsers: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 200;
+          min: 2;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<50>;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+        minLength: 3;
+      }>;
+    passwordHash: Schema.Attribute.String & Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    settings: Schema.Attribute.JSON &
+      Schema.Attribute.DefaultTo<{
+        allowChat: true;
+        allowTrackVote: false;
+        requireAuth: false;
+      }>;
+    slug: Schema.Attribute.UID<'name'> &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiAudioTagAudioTag extends Struct.CollectionTypeSchema {
+  collectionName: 'audio_tags';
+  info: {
+    description: 'Tags for categorizing audio tracks (genres, moods, activities)';
+    displayName: 'Audio Tag';
+    pluralName: 'audio-tags';
+    singularName: 'audio-tag';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    category: Schema.Attribute.Enumeration<['genre', 'mood', 'activity']> &
+      Schema.Attribute.Required;
+    color: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::audio-tag.audio-tag'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 50;
+      }>;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiAudioTrackAudioTrack extends Struct.CollectionTypeSchema {
+  collectionName: 'audio_tracks';
+  info: {
+    description: 'Music tracks for collaborative listening';
+    displayName: 'Audio Track';
+    pluralName: 'audio-tracks';
+    singularName: 'audio-track';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    album: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    artist: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    audioFile: Schema.Attribute.Media<'audios'> & Schema.Attribute.Required;
+    cover: Schema.Attribute.Media<'images'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    duration: Schema.Attribute.Float &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::audio-track.audio-track'
+    > &
+      Schema.Attribute.Private;
+    mimeType: Schema.Attribute.String;
+    playCount: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    publishedAt: Schema.Attribute.DateTime;
+    size: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    source: Schema.Attribute.Enumeration<['library', 'user_upload']> &
+      Schema.Attribute.DefaultTo<'library'>;
+    tags: Schema.Attribute.Relation<'manyToMany', 'api::audio-tag.audio-tag'>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    uploadedBy: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    waveformData: Schema.Attribute.JSON;
+  };
+}
+
 export interface ApiChatMessageChatMessage extends Struct.CollectionTypeSchema {
   collectionName: 'chat_messages';
   info: {
@@ -1214,6 +1395,9 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::audio-room.audio-room': ApiAudioRoomAudioRoom;
+      'api::audio-tag.audio-tag': ApiAudioTagAudioTag;
+      'api::audio-track.audio-track': ApiAudioTrackAudioTrack;
       'api::chat-message.chat-message': ApiChatMessageChatMessage;
       'api::company.company': ApiCompanyCompany;
       'api::post.post': ApiPostPost;

@@ -119,7 +119,8 @@ export type PracticeSeoKey =
     | "rtk"
     | "tanstack"
     | "chat"
-    | "ai-chat";
+    | "ai-chat"
+    | "audio-together";
 
 /**
  * Practice demos are client-rendered experiments, so their metadata is kept in
@@ -156,6 +157,12 @@ export const PRACTICE_SEO: Record<PracticeSeoKey, SeoCopy & { path: string }> = 
             "A streaming AI chat demo with topics, conversation history and a custom streaming hook.",
         path: "/practice/ai-chat",
     },
+    "audio-together": {
+        title: "Audio Together",
+        description:
+            "Real-time collaborative music listening: create public or private rooms, invite friends, upload tracks or pick from the library, and listen in perfect sync across devices.",
+        path: "/practice/audio-together",
+    },
 };
 
 /**
@@ -180,4 +187,5 @@ export const SITEMAP_ROUTES: Array<{
     { path: "/practice/tanstack", priority: 0.6, changeFrequency: "monthly" },
     { path: "/practice/ai-chat", priority: 0.5, changeFrequency: "monthly" },
     { path: "/practice/chat", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/practice/audio-together", priority: 0.6, changeFrequency: "monthly" },
 ];

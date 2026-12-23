@@ -1,0 +1,82 @@
+{
+  "kind": "collectionType",
+  "collectionName": "audio_rooms",
+  "info": {
+    "singularName": "audio-room",
+    "pluralName": "audio-rooms",
+    "displayName": "Audio Room",
+    "description": "Rooms for collaborative music listening"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "minLength": 3,
+      "maxLength": 60
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "name",
+      "required": true,
+      "unique": true
+    },
+    "description": {
+      "type": "text",
+      "maxLength": 500
+    },
+    "isPublic": {
+      "type": "boolean",
+      "default": true
+    },
+    "passwordHash": {
+      "type": "string",
+      "private": true
+    },
+    "maxUsers": {
+      "type": "integer",
+      "default": 50,
+      "min": 2,
+      "max": 200
+    },
+    "currentPosition": {
+      "type": "float",
+      "default": 0
+    },
+    "isPlaying": {
+      "type": "boolean",
+      "default": false
+    },
+    "currentTrack": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::audio-track.audio-track"
+    },
+    "host": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "admins": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "plugin::users-permissions.user"
+    },
+    "bannedUsers": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "plugin::users-permissions.user"
+    },
+    "settings": {
+      "type": "json",
+      "default": {
+        "allowChat": true,
+        "allowTrackVote": false,
+        "requireAuth": false
+      }
+    }
+  }
+}

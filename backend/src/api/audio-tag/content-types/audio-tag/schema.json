@@ -1,0 +1,31 @@
+{
+  "kind": "collectionType",
+  "collectionName": "audio_tags",
+  "info": {
+    "singularName": "audio-tag",
+    "pluralName": "audio-tags",
+    "displayName": "Audio Tag",
+    "description": "Tags for categorizing audio tracks (genres, moods, activities)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "maxLength": 50
+    },
+    "color": {
+      "type": "string",
+      "regex": "^#[0-9A-Fa-f]{6}$"
+    },
+    "category": {
+      "type": "enumeration",
+      "enum": ["genre", "mood", "activity"],
+      "required": true
+    }
+  }
+}

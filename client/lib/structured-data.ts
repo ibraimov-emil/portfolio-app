@@ -230,6 +230,7 @@ export function webApplicationSchema(options: {
     description: string;
     path: string;
     genre?: string;
+    features?: string[];
 }) {
     return {
         "@type": "WebApplication",
@@ -239,6 +240,9 @@ export function webApplicationSchema(options: {
         url: absoluteUrl(options.path),
         applicationCategory: options.genre || "EducationalApplication",
         operatingSystem: "Any",
+        ...(options.features && options.features.length > 0
+            ? { featureList: options.features }
+            : {}),
         isPartOf: { "@id": WEBSITE_ID },
         author: { "@id": PERSON_ID },
     };
